@@ -1,0 +1,50 @@
+<mat-sidenav-container class="shell">
+  <mat-sidenav mode="side" opened disableClose class="rail">
+    <div class="brand">
+      <span class="status-dot" [attr.data-status]="status()"></span>
+      <div class="brand-text">
+        <span class="title">sing-box</span>
+        <span class="subtitle">{{ statusLabel() }}</span>
+      </div>
+    </div>
+    @if (taildropService.receiving(); as r) {
+      <a class="receiving" [routerLink]="['/tools/tailscale', r.endpointTag, 'taildrop']">
+        <div class="receiving-text">
+          <mat-icon>downloading</mat-icon>
+          <span class="receiving-name">{{ r.files.length === 1 ? r.files[0].name : r.files.length + ' files' }}</span>
+          <span class="receiving-percent">{{ r.percent.toFixed(0) }}%</span>
+        </div>
+        <mat-progress-bar mode="determinate" [value]="r.percent" />
+      </a>
+    }
+    @if (taildropSendService.active(); as a) {
+      <a class="receiving sending" [routerLink]="['/tools/tailscale', a.transfer.endpointTag, 'peer', a.transfer.peerStableID]">
+        <div class="receiving-text">
+          <mat-icon>upload</mat-icon>
+          <span class="receiving-name">
+            {{ a.fileCount === 1 ? a.transfer.files[0].name : a.fileCount + ' files' }} → {{ a.transfer.peerName }}
+          </span>
+          <span class="receiving-percent">{{ a.percent.toFixed(0) }}%</span>
+        </div>
+        <mat-progress-bar mode="determinate" [value]="a.percent" />
+      </a>
+    }
+    <mat-nav-list>
+      @for (item of nav(); track item.path) {
+        <a mat-list-item [routerLink]="item.path" routerLinkActive #rla="routerLinkActive" [activated]="rla.isActive">
+          <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+          <span matListItemTitle>{{ item.label }}</span>
+        </a>
+      }
+    </mat-nav-list>
+  </mat-sidenav>
+  <mat-sidenav-content class="content">
+    @if (!nativeService.available) {
+      <div class="banner">
+        <mat-icon>warning</mat-icon>
+        Running outside Wails: native features are unavailable. Start the app with <code>wails3 dev</code>.
+      </div>
+    }
+    <router-outlet />
+  </mat-sidenav-content>
+</mat-sidenav-container>

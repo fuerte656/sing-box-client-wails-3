@@ -1,0 +1,15 @@
+{
+	"fixed": {
+		"file_version": "0.1.0"
+	},
+	"info": {
+		"0409": {
+			"ProductVersion": "0.1.0",
+			"CompanyName": "sing-box-client",
+			"FileDescription": "sing-box client for Desktop",
+			"LegalCopyright": "sing-box-client contributors",
+			"ProductName": "sing-box client",
+			"Comments": "(c) 2026 sing-box-client"
+		}
+	}
+}

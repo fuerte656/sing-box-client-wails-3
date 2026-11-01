@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=sing-box client
+Comment=sing-box client for Desktop
+# The Exec line includes %u to pass the URL to the application
+Exec=/usr/local/bin/sing-box-client.exe %u
+Terminal=false
+Type=Application
+Icon=sing-box-client.exe
+Categories=Utility;
+StartupWMClass=sing-box-client.exe
+
+ 

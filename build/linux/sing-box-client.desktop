@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=sing-box-client
+Exec=sing-box-client
+Icon=sing-box-client
+Categories=Development;
+Terminal=false
+Keywords=wails
+Version=1.0
+StartupNotify=false
