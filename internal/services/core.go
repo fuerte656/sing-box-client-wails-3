@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"fmt"
 	"path/filepath"
 	"time"
 
@@ -9,6 +10,8 @@ import (
 
 	"github.com/fuerte656/sing-box-client-wails-3/internal/core"
 	"github.com/fuerte656/sing-box-client-wails-3/internal/corebin"
+	"github.com/fuerte656/sing-box-client-wails-3/internal/instance"
+	"github.com/fuerte656/sing-box-client-wails-3/internal/systemdns"
 )
 
 // Events the core services emit to the frontend.
@@ -35,7 +38,11 @@ type CoreService struct {
 func NewCoreService() *CoreService {
 	return &CoreService{supervisor: core.NewSupervisor(core.Events{
 		Output: func(chunk string) { application.Get().Event.Emit(EventCoreOutput, chunk) },
-		Exit:   func(code int) { application.Get().Event.Emit(EventCoreExit, code) },
+		Exit: func(code int) {
+			// However sing-box ended, the system DNS goes back before the frontend hears of it.
+			systemdns.Restore("app")
+			application.Get().Event.Emit(EventCoreExit, code)
+		},
 	})}
 }
 
@@ -46,7 +53,15 @@ func (s *CoreService) Start(configPath string, workDir string) (int, error) {
 		return 0, err
 	}
 	configPath, workDir = filepath.FromSlash(configPath), filepath.FromSlash(workDir)
-	return s.supervisor.Start(binary, []string{"run", "-c", configPath, "-D", workDir, "--disable-color"}, workDir)
+	// Before sing-box starts, so its exit (however early) always finds the backup to restore.
+	if err := systemdns.Override(systemdns.TunDNSAddress(configPath)); err != nil {
+		instance.LogEvent("app", fmt.Sprintf("system DNS override: %v", err))
+	}
+	pid, err := s.supervisor.Start(binary, []string{"run", "-c", configPath, "-D", workDir, "--disable-color"}, workDir)
+	if err != nil {
+		systemdns.Restore("app")
+	}
+	return pid, err
 }
 
 // Stop interrupts sing-box (so it restores the system proxy), killing it after timeoutMs.

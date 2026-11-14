@@ -6,7 +6,7 @@
         <key>CFBundleName</key>
             <string>sing-box client</string>
         <key>CFBundleExecutable</key>
-            <string>sing-box-client.exe</string>
+            <string>sing-box-client</string>
         <key>CFBundleIdentifier</key>
             <string>io.github.singboxclient</string>
         <key>CFBundleVersion</key>
@@ -17,8 +17,6 @@
             <string>0.1.0</string>
         <key>CFBundleIconFile</key>
             <string>icons</string>
-        <key>CFBundleIconName</key>
-            <string>appicon</string>
         <key>LSMinimumSystemVersion</key>
             <string>12.0.0</string>
         <key>NSHighResolutionCapable</key>

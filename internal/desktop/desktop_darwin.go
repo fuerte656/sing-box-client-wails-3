@@ -46,7 +46,10 @@ func AcquireTunPrivileges(string) (TunPrivilegeResult, error) {
 	if err != nil {
 		return "", err
 	}
-	command := fmt.Sprintf("%s %s %d >/dev/null 2>&1 &", shQuote(exe), ReplaceFlag, os.Getpid())
+	// `launchctl asuser` starts the root copy in this user's login session. Started straight from
+	// `do shell script`, it would sit outside it: its window still draws, but it can't reach the
+	// session's Dock, menu bar (tray icon), pasteboard or Launch Services.
+	command := fmt.Sprintf("launchctl asuser %d %s %s %d >/dev/null 2>&1 &", os.Getuid(), shQuote(exe), ReplaceFlag, os.Getpid())
 	script := "do shell script " + appleScriptString(command) + " with administrator privileges"
 	if out, err := exec.Command("osascript", "-e", script).CombinedOutput(); err != nil {
 		if msg := strings.TrimSpace(string(out)); msg != "" {

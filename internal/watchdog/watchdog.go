@@ -1,6 +1,6 @@
 // Package watchdog is a second, windowless copy of the app that outlives it: once the app is gone
 // without having stopped sing-box (a crash, a kill from Task Manager), it stops that sing-box
-// cleanly, so the system proxy and TUN routes are restored.
+// cleanly, so the system proxy and TUN routes are restored (and the system DNS, see systemdns).
 //
 // The app starts it with: <exe> --watchdog <app pid>. sing-box's PID comes from the instance lock,
 // which the app keeps current.
@@ -16,6 +16,7 @@ import (
 	"github.com/fuerte656/sing-box-client-wails-3/internal/core"
 	"github.com/fuerte656/sing-box-client-wails-3/internal/instance"
 	"github.com/fuerte656/sing-box-client-wails-3/internal/procs"
+	"github.com/fuerte656/sing-box-client-wails-3/internal/systemdns"
 )
 
 // Flag on the command line that selects watchdog mode.
@@ -64,4 +65,5 @@ func Run(args []string) {
 	if stopped, graceful := core.StopOrphan(corePID, 5*time.Second); stopped {
 		instance.LogEvent("watchdog", fmt.Sprintf("stopped leftover sing-box %d (graceful: %t)", corePID, graceful))
 	}
+	systemdns.Restore("watchdog")
 }

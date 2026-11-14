@@ -8,5 +8,6 @@ build/windows/nsis/MicrosoftEdgeWebview2Setup.exe
 build/ios/xcode/overlay.json
 build/ios/xcode/gen/
 build/android/overlay.json
-build/android/gen/frontend/.angular
+build/android/gen/
+frontend/.angular/
 .idea/

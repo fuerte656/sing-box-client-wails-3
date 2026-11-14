@@ -10,6 +10,11 @@ export interface SavedTailscaleEndpoint {
   endpointTag: string;
   /** Logged-in account (the Tailscale profile name), or null before the first login. */
   account: string | null;
+  /**
+   * The state file exists but this process may not read it: sing-box ran as root (TUN), and
+   * Tailscale keeps its state directory root-only (0700). The login status is then unknown.
+   */
+  unreadable: boolean;
   /** Saved exit node: its name when it was seen while running, else its stable ID; null for none. */
   exitNode: string | null;
   /** The profile's `exit_node`, which sing-box applies on every start over the saved one. */
@@ -77,12 +82,13 @@ export class TailscaleStateService {
     const names: Record<string, string> = this.settingsService.get('tailscalePeerNames');
     const saved: SavedTailscaleEndpoint[] = [];
     for (const endpoint of endpoints) {
-      const state: Record<string, string> | null = await this.readState(workDir, endpoint.state_directory);
+      const { state, unreadable } = await this.readState(workDir, endpoint.state_directory);
       const prefs: TailscalePrefs | null = state ? currentPrefs(state) : null;
       const exitNodeID: string = prefs?.ExitNodeID ?? '';
       saved.push({
         endpointTag: endpoint.tag ?? 'tailscale',
         account: state ? currentAccount(state) : null,
+        unreadable,
         exitNode: exitNodeID ? (names[exitNodeID] ?? exitNodeID) : prefs?.ExitNodeIP || null,
         configExitNode: endpoint.exit_node || null,
       });
@@ -91,12 +97,29 @@ export class TailscaleStateService {
   }
 
   /** The state file of a state directory, which sing-box resolves against its working directory. */
-  private async readState(workDir: string, stateDirectory: string | undefined): Promise<Record<string, string> | null> {
+  private async readState(
+    workDir: string,
+    stateDirectory: string | undefined,
+  ): Promise<{ state: Record<string, string> | null; unreadable: boolean }> {
     const dir: string = (stateDirectory || 'tailscale').replace(/\\/g, '/');
     // Environment variables ($HOME/...) are expanded by sing-box only; such a directory can't be read here.
-    if (dir.includes('$')) return null;
+    if (dir.includes('$')) return { state: null, unreadable: true };
     const absolute: boolean = dir.startsWith('/') || /^[a-z]:\//i.test(dir);
-    return this.nativeService.readJson<Record<string, string>>(`${absolute ? dir : `${workDir}/${dir}`}/tailscaled.state`);
+    const path: string = absolute ? dir : `${workDir}/${dir}`;
+    const state: Record<string, string> | null = await this.nativeService.readJson<Record<string, string>>(`${path}/tailscaled.state`);
+    if (state) return { state, unreadable: false };
+    return { state: null, unreadable: await this.isUnlistable(path) };
+  }
+
+  /** Whether a directory exists but can't be listed (e.g. root-owned 0700). */
+  private async isUnlistable(path: string): Promise<boolean> {
+    if (!(await this.nativeService.exists(path))) return false;
+    try {
+      await this.nativeService.readDirectory(path);
+      return false;
+    } catch {
+      return true;
+    }
   }
 }
 

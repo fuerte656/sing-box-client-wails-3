@@ -31,7 +31,7 @@ import { SavedTailscaleEndpoint, TailscaleStateService } from '../../core/daemon
                   <mat-icon matListItemIcon>hub</mat-icon>
                   <span matListItemTitle>
                     Tailscale{{ saved().length > 1 ? ' · ' + endpoint.endpointTag : '' }}
-                    {{ endpoint.account ? ' · ' + endpoint.account : ' · not logged in' }}
+                    {{ endpoint.account ? ' · ' + endpoint.account : endpoint.unreadable ? ' · login status unknown' : ' · not logged in' }}
                   </span>
                   <span matListItemLine class="muted">
                     @if (endpoint.configExitNode) {

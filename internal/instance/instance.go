@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/fuerte656/sing-box-client-wails-3/internal/appdata"
+	"github.com/fuerte656/sing-box-client-wails-3/internal/procs"
 )
 
 // Lock is the content of instance.json.
@@ -124,4 +125,23 @@ func write(path string, lock *Lock) error {
 		return err
 	}
 	return os.Rename(tmp, path)
+}
+
+// RunningCopy is the PID of another copy of the app that holds the lock and is still running,
+// or 0. Wails' own single-instance lock lives in a per-user temporary folder, so it misses a
+// copy running as root (relaunched for TUN); this lock is in the data folder both share.
+func RunningCopy() int {
+	path, err := LockPath()
+	if err != nil {
+		return 0
+	}
+	lock := Read(path)
+	if lock == nil || lock.PID == os.Getpid() || !procs.Alive(lock.PID) {
+		return 0
+	}
+	// A reused PID belongs to some other program.
+	if lock.Image != "" && procs.ImageName(lock.PID) != lock.Image {
+		return 0
+	}
+	return lock.PID
 }

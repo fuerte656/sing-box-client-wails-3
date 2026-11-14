@@ -19,6 +19,7 @@ import (
 	"github.com/fuerte656/sing-box-client-wails-3/internal/instance"
 	"github.com/fuerte656/sing-box-client-wails-3/internal/procs"
 	"github.com/fuerte656/sing-box-client-wails-3/internal/services"
+	"github.com/fuerte656/sing-box-client-wails-3/internal/systemdns"
 	"github.com/fuerte656/sing-box-client-wails-3/internal/watchdog"
 )
 
@@ -30,12 +31,19 @@ var assets embed.FS
 // How long an elevated copy waits for the copy that started it to quit (it stops sing-box first).
 const replaceTimeout = 20 * time.Second
 
+// singleInstanceID names the app's single-instance lock and its "second launch" message.
+const singleInstanceID = "io.github.singboxclient.wails"
+
 func main() {
 	if len(os.Args) > 1 && os.Args[1] == watchdog.Flag {
 		watchdog.Run(os.Args[2:])
 		return
 	}
 	waitForReplacedCopy(os.Args[1:])
+	if pid := instance.RunningCopy(); pid != 0 && desktop.ShowRunningCopy(singleInstanceID) {
+		instance.LogEvent("app", fmt.Sprintf("copy %d is already running: showed it instead", pid))
+		return
+	}
 
 	notifier := notifications.New()
 	coreService := services.NewCoreService()
@@ -58,7 +66,7 @@ func main() {
 		// The CTRL_BREAK sent to sing-box on stop reaches this process too; it must not quit the app.
 		DisableDefaultSignalHandler: true,
 		SingleInstance: &application.SingleInstanceOptions{
-			UniqueID: "io.github.singboxclient.wails",
+			UniqueID: singleInstanceID,
 			OnSecondInstanceLaunch: func(application.SecondInstanceData) {
 				app.Event.Emit(services.EventSecondInstance)
 			},
@@ -134,11 +142,14 @@ func claimInstance() {
 		log.Printf("instance lock: %v", err)
 	}
 	instance.LogEvent("app", "started")
-	if previous != nil && previous.PID != os.Getpid() && previous.CorePID != 0 {
+	// Only a sing-box whose copy is gone: a live copy (see RunningCopy) still owns its sing-box.
+	if previous != nil && previous.PID != os.Getpid() && previous.CorePID != 0 && !procs.Alive(previous.PID) {
 		if stopped, graceful := core.StopOrphan(previous.CorePID, 5*time.Second); stopped {
 			instance.LogEvent("app", fmt.Sprintf("stopped leftover sing-box %d (graceful: %t)", previous.CorePID, graceful))
 		}
 	}
+	// System DNS left pointing at the TUN when both the app and its watchdog died.
+	systemdns.Restore("app")
 }
 
 // webviewDebugArgs opens WebView2's DevTools protocol on SBC_WEBVIEW_DEBUG_PORT, for diagnosing
