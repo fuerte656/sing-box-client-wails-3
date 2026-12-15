@@ -63,6 +63,21 @@ export const routes: Routes = [
     loadComponent: () => import('./screens/tools/tailscale/taildrop-inbox').then((m) => m.TaildropInboxScreen),
   },
   {
+    path: 'tools/network',
+    title: 'Network Tests',
+    loadComponent: () => import('./screens/tools/network/network-tests').then((m) => m.NetworkTests),
+  },
+  {
+    path: 'tools/vpn',
+    title: 'VPN',
+    loadComponent: () => import('./screens/tools/vpn/vpn').then((m) => m.VpnTools),
+  },
+  {
+    path: 'tools/usbip',
+    title: 'USB/IP',
+    loadComponent: () => import('./screens/tools/usbip/usbip').then((m) => m.UsbipTools),
+  },
+  {
     path: 'settings',
     title: 'Settings',
     loadComponent: () => import('./screens/settings/settings').then((m) => m.Settings),

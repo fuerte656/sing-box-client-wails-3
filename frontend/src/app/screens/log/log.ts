@@ -1,5 +1,5 @@
 import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
-import { Component, WritableSignal, Signal, afterRenderEffect, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, WritableSignal, Signal, afterRenderEffect, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -10,6 +10,9 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { clipboard } from '../../core/host/clipboard';
 import { showSaveDialog } from '../../core/host/file-dialogs';
+import { DaemonService } from '../../core/daemon/daemon.service';
+import { DeprecatedWarning } from '../../core/daemon/models';
+import { PlatformService } from '../../core/platform/platform.service';
 import { SingBoxService } from '../../core/sing-box.service';
 import { LOG_LEVELS, LogEntry, LogLevel, LogService, formatLogTime } from '../../core/log.service';
 import { NativeService } from '../../core/native.service';
@@ -70,11 +73,44 @@ export class Log {
     );
   });
 
+  readonly daemonService: DaemonService = inject(DaemonService);
+  private readonly platformService: PlatformService = inject(PlatformService);
+
+  /** Deprecation warnings for the running configuration (fields sing-box plans to change). */
+  readonly deprecations: WritableSignal<DeprecatedWarning[]> = signal<DeprecatedWarning[]>([]);
+  readonly deprecationsOpen: WritableSignal<boolean> = signal(false);
+
   constructor() {
     afterRenderEffect(() => {
       this.visible();
       if (this.followTail()) this.toBottom();
     });
+    effect(() => {
+      // Refetch when the service (re)connects; profiles without the API service answer nothing.
+      if (!this.daemonService.connected()) {
+        this.deprecations.set([]);
+        return;
+      }
+      void this.daemonService
+        .deprecatedWarnings()
+        .then((result) => this.deprecations.set(result.warnings ?? []))
+        .catch(() => this.deprecations.set([]));
+    });
+  }
+
+  /** Refetches the deprecation warnings of the running configuration. */
+  async refreshDeprecations(): Promise<void> {
+    try {
+      const result = await this.daemonService.deprecatedWarnings();
+      this.deprecations.set(result.warnings ?? []);
+      if (!result.warnings?.length) this.dialogs.toast('No deprecated fields in the running configuration');
+    } catch (e) {
+      await this.dialogs.error('Cannot check for deprecated fields', e);
+    }
+  }
+
+  openMigrationLink(url: string): void {
+    void this.platformService.openUrl(url);
   }
 
   onScroll(): void {

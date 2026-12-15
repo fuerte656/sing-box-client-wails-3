@@ -6,11 +6,20 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatListModule } from '@angular/material/list';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { Router } from '@angular/router';
 import { showOpenDialog } from '../../core/host/file-dialogs';
-import { MIN_AUTO_UPDATE_INTERVAL, Profile, ProfileService, ProfileType } from '../../core/profile.service';
+import {
+  Hysteria2TemplateOptions,
+  PROFILE_TEMPLATES,
+  TemplateKind,
+  UTLS_FINGERPRINTS,
+  buildTemplate,
+} from '../../core/profile-templates';
+import { MIN_AUTO_UPDATE_INTERVAL, NewProfileRequest, Profile, ProfileService, ProfileType } from '../../core/profile.service';
 import { Dialogs } from '../../shared/dialogs';
 
 type LocalSource = 'create' | 'import';
@@ -24,7 +33,9 @@ type LocalSource = 'create' | 'import';
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    MatListModule,
     MatProgressBarModule,
+    MatSelectModule,
     MatSlideToggleModule,
   ],
   templateUrl: './new-profile.html',
@@ -50,6 +61,36 @@ export class NewProfile {
   readonly autoUpdate: WritableSignal<boolean> = signal(true);
   readonly autoUpdateInterval: WritableSignal<number> = signal(60);
   readonly creating: WritableSignal<boolean> = signal(false);
+
+  /** Configuration template for new local profiles. */
+  readonly templates = PROFILE_TEMPLATES;
+  readonly template: WritableSignal<TemplateKind> = signal<TemplateKind>('blank');
+
+  // Hysteria2 template wizard (only the required fields; everything else stays optional).
+  readonly hyServer: WritableSignal<string> = signal('');
+  readonly hyPort: WritableSignal<number> = signal(443);
+  readonly hyPassword: WritableSignal<string> = signal('');
+  readonly hyUpMbps: WritableSignal<string> = signal('');
+  readonly hyDownMbps: WritableSignal<string> = signal('');
+  readonly hyBbrProfile: WritableSignal<'standard' | 'conservative' | 'aggressive'> = signal('standard');
+  readonly hyObfs: WritableSignal<'none' | 'salamander' | 'gecko'> = signal('none');
+  readonly hyObfsPassword: WritableSignal<string> = signal('');
+  readonly hyTlsServerName: WritableSignal<string> = signal('');
+  readonly hyUtls: WritableSignal<string> = signal('');
+  readonly fingerprints: string[] = UTLS_FINGERPRINTS;
+  // NAT traversal (realm).
+  readonly hyRealmEnabled: WritableSignal<boolean> = signal(false);
+  readonly hyRealmUrl: WritableSignal<string> = signal('');
+  readonly hyRealmToken: WritableSignal<string> = signal('');
+  readonly hyRealmId: WritableSignal<string> = signal('');
+  readonly hyStunServers: WritableSignal<string> = signal('');
+  readonly hyIpVersion: WritableSignal<'dual' | 'ipv4' | 'ipv6'> = signal('dual');
+  readonly hyPortMapping: WritableSignal<boolean> = signal(false);
+
+  // Snell template.
+  readonly snellServer: WritableSignal<string> = signal('');
+  readonly snellPort: WritableSignal<number> = signal(6000);
+  readonly snellPsk: WritableSignal<string> = signal('');
 
   readonly valid: Signal<boolean> = computed(() => {
     if (!this.name().trim()) return false;
@@ -81,15 +122,25 @@ export class NewProfile {
     this.creating.set(true);
     try {
       const remote: boolean = this.type() === 'remote';
-      const profile: Profile = await this.profileService.create({
+      const request: NewProfileRequest = {
         name: this.name(),
         type: this.type(),
         importPath: !remote && this.source() === 'import' ? this.importPath() : undefined,
         remoteUrl: remote ? this.remoteUrl() : undefined,
         autoUpdate: this.autoUpdate(),
         autoUpdateInterval: this.autoUpdateInterval(),
-      });
-      // A brand-new empty local profile goes straight to the editor.
+      };
+      if (this.template() === 'hysteria2' && !remote && this.source() === 'create') {
+        request.content = buildTemplate('hysteria2', this.hysteria2Options());
+      } else if (this.template() === 'snell' && !remote && this.source() === 'create') {
+        request.content = buildTemplate('snell', undefined, {
+          server: this.snellServer(),
+          serverPort: this.snellPort(),
+          psk: this.snellPsk(),
+        });
+      }
+      const profile: Profile = await this.profileService.create(request);
+      // A brand-new local profile goes straight to the editor.
       if (!remote && this.source() === 'create') {
         await this.router.navigate(['/profiles', profile.id, 'content'], { replaceUrl: true });
       } else {
@@ -100,6 +151,30 @@ export class NewProfile {
     } finally {
       this.creating.set(false);
     }
+  }
+
+  private hysteria2Options(): Hysteria2TemplateOptions {
+    return {
+      server: this.hyServer(),
+      serverPort: this.hyPort(),
+      password: this.hyPassword(),
+      upMbps: this.hyUpMbps(),
+      downMbps: this.hyDownMbps(),
+      bbrProfile: this.hyBbrProfile(),
+      obfs: this.hyObfs(),
+      obfsPassword: this.hyObfsPassword(),
+      tlsServerName: this.hyTlsServerName(),
+      utlsFingerprint: this.hyUtls() || undefined,
+      realmServerUrl: this.hyRealmEnabled() ? this.hyRealmUrl() : undefined,
+      realmToken: this.hyRealmEnabled() ? this.hyRealmToken() : undefined,
+      realmId: this.hyRealmEnabled() ? this.hyRealmId() : undefined,
+      stunServers: this.hyStunServers()
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+      realmIpVersion: this.hyIpVersion(),
+      portMapping: this.hyPortMapping(),
+    };
   }
 
   back(): void {

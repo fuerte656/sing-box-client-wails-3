@@ -9,7 +9,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -18,7 +18,7 @@ import * as $models from "./models.js";
 /**
  * SetMenu replaces the menu.
  */
-export function SetMenu(items: $models.TrayItem[] | null): $CancellablePromise<void> {
+export function SetMenu(items: $models.TrayItem[]): $CancellablePromise<void> {
     return $Call.ByID(1308501196, items);
 }
 

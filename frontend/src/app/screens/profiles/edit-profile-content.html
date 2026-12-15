@@ -9,6 +9,19 @@
       <button mat-icon-button (click)="format()" matTooltip="Format (comments are removed)">
         <mat-icon>format_align_left</mat-icon>
       </button>
+      <button mat-icon-button [matMenuTriggerFor]="helpers" matTooltip="Helpers">
+        <mat-icon>auto_fix_high</mat-icon>
+      </button>
+      <mat-menu #helpers="matMenu">
+        <button mat-menu-item (click)="insertRuleSet()">
+          <mat-icon>dataset</mat-icon>
+          <span>Insert rule-set…</span>
+        </button>
+        <button mat-menu-item (click)="tlsSpoof()">
+          <mat-icon>fingerprint</mat-icon>
+          <span>TLS fingerprint (uTLS)…</span>
+        </button>
+      </mat-menu>
     }
     <button mat-icon-button (click)="check()" [disabled]="busy()" matTooltip="Check with sing-box">
       <mat-icon>fact_check</mat-icon>

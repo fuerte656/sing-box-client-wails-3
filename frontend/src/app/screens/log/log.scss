@@ -92,3 +92,45 @@
   right: 40px;
   bottom: 40px;
 }
+
+.deprecations {
+  margin: 0 16px 8px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 12px;
+  background: var(--mat-sys-surface-container);
+  font-family: Roboto, sans-serif;
+
+  .deprecations-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 12px;
+    cursor: pointer;
+    color: var(--mat-sys-on-surface-variant);
+
+    mat-icon {
+      font-size: 20px;
+      width: 20px;
+      height: 20px;
+    }
+
+    span {
+      flex: 1;
+    }
+  }
+
+  ul {
+    margin: 0;
+    padding: 0 16px 12px 36px;
+    font-size: 13px;
+
+    li {
+      margin: 4px 0;
+    }
+
+    a {
+      color: var(--mat-sys-primary);
+      cursor: pointer;
+    }
+  }
+}

@@ -113,6 +113,12 @@ func (CoreBinaryService) Check(content string) (string, error) {
 	return corebin.Check(content)
 }
 
+// Schema returns the JSON Schema of the installed sing-box binary (sing-box 1.14+), for the
+// configuration editor's completion.
+func (CoreBinaryService) Schema() (string, error) {
+	return corebin.Schema()
+}
+
 // ReleaseAssetName is the release asset for this OS and CPU, e.g. sing-box-1.14.4-windows-amd64.zip.
 func (CoreBinaryService) ReleaseAssetName(version string) string {
 	return corebin.ReleaseAssetName(version)

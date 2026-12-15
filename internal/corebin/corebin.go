@@ -92,6 +92,27 @@ func Check(content string) (string, error) {
 	return err.Error(), nil
 }
 
+// Schema runs `sing-box schema` and returns the JSON Schema of the installed binary (sing-box
+// 1.14+, where the command was added); the error message explains when it is unavailable.
+func Schema() (string, error) {
+	binary, err := Binary()
+	if err != nil {
+		return "", err
+	}
+	if _, err := os.Stat(binary); err != nil {
+		return "", errors.New("sing-box is not installed")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, binary, "schema")
+	cmd.SysProcAttr = procs.HiddenAttr()
+	out, err := cmd.Output()
+	if err != nil {
+		return "", err
+	}
+	return string(out), nil
+}
+
 // ReleaseAssetName is the GitHub release asset for this OS and CPU,
 // e.g. sing-box-1.14.4-windows-amd64.zip.
 func ReleaseAssetName(version string) string {

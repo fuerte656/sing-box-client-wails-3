@@ -39,6 +39,40 @@
     }
   </mat-form-field>
 
+  @if (deprecations().length) {
+    <div class="deprecations">
+      <div class="deprecations-header" (click)="deprecationsOpen.set(!deprecationsOpen())">
+        <mat-icon>warning</mat-icon>
+        <span>
+          {{ deprecations().length }} deprecated field{{ deprecations().length > 1 ? 's' : '' }} in the running
+          configuration
+        </span>
+        <mat-icon>{{ deprecationsOpen() ? 'expand_less' : 'expand_more' }}</mat-icon>
+        <button mat-icon-button (click)="$event.stopPropagation(); refreshDeprecations()" matTooltip="Re-check">
+          <mat-icon>refresh</mat-icon>
+        </button>
+      </div>
+      @if (deprecationsOpen()) {
+        <ul>
+          @for (w of deprecations(); track w.message) {
+            <li>
+              {{ w.message }}
+              @if (w.description) {
+                <span class="muted"> — {{ w.description }}</span>
+              }
+              @if (w.scheduledVersion) {
+                <span class="muted"> (scheduled: {{ w.scheduledVersion }})</span>
+              }
+              @if (w.migrationLink) {
+                <a (click)="openMigrationLink(w.migrationLink!)">migration guide</a>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  }
+
   @if (visible().length) {
     <cdk-virtual-scroll-viewport class="viewport mono" [itemSize]="lineHeight" (scroll)="onScroll()" (copy)="onCopy($event)">
       <div

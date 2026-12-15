@@ -102,3 +102,202 @@ export interface TaildropSendServerMessage {
   /** Bytes sing-box has read from the stream so far (acknowledged about every 1 MiB). */
   receivedBytes?: number;
 }
+
+/** Request of StartNetworkQualityTest (the Apple Mensura-style capacity test). */
+export interface NetworkQualityTestRequest {
+  /** Empty uses the core default (https://mensura.cdn-apple.com/api/v1/gm/config). */
+  configURL?: string;
+  /** Empty tests the first outbound. */
+  outboundTag?: string;
+  serial?: boolean;
+  http3?: boolean;
+  maxRuntimeSeconds?: number;
+}
+
+/** Progress of StartNetworkQualityTest; phase 3 (isFinal) carries the result. */
+export interface NetworkQualityTestProgress {
+  /** 0 idle, 1 download, 2 upload, 3 done. */
+  phase: number;
+  downloadCapacity?: number;
+  uploadCapacity?: number;
+  downloadRPM?: number;
+  uploadRPM?: number;
+  idleLatencyMs?: number;
+  elapsedMs?: number;
+  isFinal?: boolean;
+  error?: string;
+  downloadCapacityAccuracy?: number;
+  uploadCapacityAccuracy?: number;
+  downloadRPMAccuracy?: number;
+  uploadRPMAccuracy?: number;
+}
+
+/** Request of StartSTUNTest. */
+export interface STUNTestRequest {
+  /** Empty uses the core default (stun.voipgate.com:3478); port 3478 is implied. */
+  server?: string;
+  /** Empty tests through the first outbound. */
+  outboundTag?: string;
+}
+
+/** Progress of StartSTUNTest; phase 3 (isFinal) carries the result. */
+export interface STUNTestProgress {
+  /** 0 binding, 1 NAT mapping, 2 NAT filtering, 3 done. */
+  phase: number;
+  externalAddr?: string;
+  latencyMs?: number;
+  /** 0 unknown, 2 endpoint independent, 3 address dependent, 4 address and port dependent. */
+  natMapping?: number;
+  natFiltering?: number;
+  isFinal?: boolean;
+  error?: string;
+  natTypeSupported?: boolean;
+}
+
+/** A deprecation found in the running configuration (GetDeprecatedWarnings). */
+export interface DeprecatedWarning {
+  message: string;
+  /** True when the field still works in the current version but is going away. */
+  impending: boolean;
+  migrationLink?: string;
+  description?: string;
+  deprecatedVersion?: string;
+  scheduledVersion?: string;
+}
+
+export interface DeprecatedWarnings {
+  warnings?: DeprecatedWarning[];
+}
+
+export interface USBSharedDevice {
+  busId?: string;
+  stableId?: string;
+  /** USB_BACKEND_* as a name, e.g. "USB_BACKEND_DYNAMIC". */
+  backend?: string;
+  /** USB_DEVICE_STATE_* as a name, e.g. "USB_DEVICE_STATE_ATTACHED". */
+  state?: string;
+}
+
+export interface USBIPServerStatus {
+  serverTag: string;
+  devices?: USBSharedDevice[];
+}
+
+export interface USBIPServerStatusUpdate {
+  servers?: USBIPServerStatus[];
+}
+
+export interface OpenConnectTunnelInfo {
+  server?: string;
+  flavor?: string;
+  transport?: string;
+  ipv4?: string[];
+  ipv6?: string[];
+  dns?: string[];
+  mtu?: number;
+  /** Unix seconds. */
+  connectedSince?: number;
+}
+
+/** One field of an OpenConnect auth form (kind: text, password, ...). */
+export interface OpenConnectAuthFormField {
+  submissionKey: string;
+  name?: string;
+  label?: string;
+  kind?: string;
+  value?: string;
+  options?: { value: string; label: string }[];
+}
+
+export interface OpenConnectAuthChallenge {
+  id: string;
+  banner?: string;
+  message?: string;
+  error?: string;
+  form?: { fields?: OpenConnectAuthFormField[] };
+  /** Set when authentication continues in a web browser. */
+  browser?: { url: string; finalURL?: string; cookieNames?: string[] };
+}
+
+export interface OpenConnectEndpointStatus {
+  endpointTag: string;
+  state: string;
+  stateText?: string;
+  authChallenge?: OpenConnectAuthChallenge;
+  error?: string;
+  tunnelInfo?: OpenConnectTunnelInfo;
+}
+
+export interface OpenConnectStatusUpdate {
+  endpoints?: OpenConnectEndpointStatus[];
+}
+
+/** A field submission of an OpenConnect form challenge. */
+export interface OpenConnectAuthFormResponse {
+  /** submissionKey → value. */
+  values?: Record<string, string>;
+}
+
+export interface OpenConnectAuthResponseSubmission {
+  endpointTag: string;
+  challengeID: string;
+  form?: OpenConnectAuthFormResponse;
+}
+
+export interface OpenConnectAuthChallengeCancel {
+  endpointTag: string;
+  challengeID: string;
+}
+
+export interface OpenVPNTunnelInfo {
+  server?: string;
+  network?: string;
+  ipv4?: string[];
+  ipv6?: string[];
+  dns?: string[];
+  mtu?: number;
+  /** Unix seconds. */
+  connectedSince?: number;
+  cipher?: string;
+}
+
+/** An authentication challenge of an OpenVPN endpoint (password, TOTP, ...). */
+export interface OpenVPNChallenge {
+  id: string;
+  kind?: string;
+  username?: string;
+  message?: string;
+  url?: string;
+  secretMessage?: string;
+  /** False hides the password input. */
+  echo?: boolean;
+  previousError?: string;
+  /** Unix seconds; the challenge expires after it. */
+  deadline?: number;
+}
+
+export interface OpenVPNEndpointStatus {
+  endpointTag: string;
+  state: string;
+  stateText?: string;
+  challenge?: OpenVPNChallenge;
+  error?: string;
+  tunnelInfo?: OpenVPNTunnelInfo;
+}
+
+export interface OpenVPNStatusUpdate {
+  endpoints?: OpenVPNEndpointStatus[];
+}
+
+export interface OpenVPNChallengeSubmission {
+  endpointTag: string;
+  challengeID: string;
+  username?: string;
+  password?: string;
+  secret?: string;
+}
+
+export interface OpenVPNChallengeCancel {
+  endpointTag: string;
+  challengeID: string;
+}

@@ -71,6 +71,11 @@ export class CoreBinaryService {
     return (await CoreBinaryBackend.Check(content)) || null;
   }
 
+  /** Runs `sing-box schema`; the JSON Schema of the installed binary (sing-box 1.14+). */
+  async schema(): Promise<string> {
+    return CoreBinaryBackend.Schema();
+  }
+
   /** Latest production release; GitHub's /releases/latest never returns prereleases. */
   async latestRelease(): Promise<LatestRelease> {
     this.stage.set('checking');

@@ -39,6 +39,8 @@ export interface NewProfileRequest {
   type: ProfileType;
   /** Local only: copy this file instead of creating an empty configuration. */
   importPath?: string;
+  /** Local only: template content for a new configuration (defaults to the blank one). */
+  content?: string;
   remoteUrl?: string;
   autoUpdate?: boolean;
   autoUpdateInterval?: number;
@@ -149,7 +151,7 @@ export class ProfileService {
       validateJson(content);
       await this.nativeService.writeText(path, content);
     } else {
-      await this.nativeService.writeText(path, EMPTY_CONFIG);
+      await this.nativeService.writeText(path, request.content ?? EMPTY_CONFIG);
     }
     await this.save([...list, profile]);
     if (this.selectedId() === -1 || !this.selected()) {

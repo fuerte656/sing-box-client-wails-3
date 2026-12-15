@@ -6,6 +6,7 @@ import { SingBoxService } from '../../core/sing-box.service';
 import { CoreBinaryService } from '../../core/core-binary.service';
 import { ProfileService } from '../../core/profile.service';
 import { DaemonService } from '../../core/daemon/daemon.service';
+import { parseConfig } from '../../core/json';
 import { stateLabel } from './tailscale/tailscale-utils';
 import { TailscaleEndpointStatus } from '../../core/daemon/models';
 import { SavedTailscaleEndpoint, TailscaleStateService } from '../../core/daemon/tailscale-state.service';
@@ -68,6 +69,29 @@ import { SavedTailscaleEndpoint, TailscaleStateService } from '../../core/daemon
           } @else {
             <p class="muted">This profile has no Tailscale endpoints.</p>
           }
+
+          <h2 class="section-title">Utilities</h2>
+          <mat-nav-list class="group">
+            <a mat-list-item routerLink="/tools/network">
+              <mat-icon matListItemIcon>speed</mat-icon>
+              <span matListItemTitle>Network tests</span>
+              <span matListItemLine class="muted">Quality (capacity, latency) and STUN (NAT) tests</span>
+            </a>
+            @if (profileFeatures().vpn) {
+              <a mat-list-item routerLink="/tools/vpn">
+                <mat-icon matListItemIcon>vpn_lock</mat-icon>
+                <span matListItemTitle>VPN</span>
+                <span matListItemLine class="muted">OpenVPN / OpenConnect status and authentication</span>
+              </a>
+            }
+            @if (profileFeatures().usbip) {
+              <a mat-list-item routerLink="/tools/usbip">
+                <mat-icon matListItemIcon>usb</mat-icon>
+                <span matListItemTitle>USB/IP</span>
+                <span matListItemLine class="muted">Shared device status</span>
+              </a>
+            }
+          </mat-nav-list>
         </div>
       }
     </div>
@@ -99,6 +123,15 @@ export class Tools {
   /** Saved Tailscale state of the selected profile, shown while the service is stopped. */
   readonly saved: WritableSignal<SavedTailscaleEndpoint[]> = signal<SavedTailscaleEndpoint[]>([]);
 
+  /** Which optional tool entries the selected profile's configuration calls for. */
+  private readonly featureCache = signal<{ profileId: number; vpn: boolean; usbip: boolean } | null>(null);
+  readonly profileFeatures: Signal<{ vpn: boolean; usbip: boolean }> = computed(() => {
+    const cache = this.featureCache();
+    const profile = this.profileService.selected();
+    if (cache && profile && cache.profileId === profile.id) return { vpn: cache.vpn, usbip: cache.usbip };
+    return { vpn: false, usbip: false };
+  });
+
   constructor() {
     effect(() => {
       // Reload when the service stops or another profile is selected.
@@ -106,5 +139,43 @@ export class Tools {
       this.profileService.selectedId();
       void this.tailscaleStateService.load().then((saved) => this.saved.set(saved));
     });
+    effect(() => {
+      // Rescan the configuration for VPN / USB/IP entries when the profile or its content changes.
+      this.profileService.selectedId();
+      this.profileService.contentChanged.subscribe(() => undefined);
+      const profile = this.profileService.selected();
+      if (!profile) return;
+      void this.profileService.readContent(profile.id).then((text) => {
+        let vpn = false;
+        let usbip = false;
+        try {
+          const config = parseConfig<ProfileConfig>(text);
+          vpn = [
+            ...(config.endpoints ?? []),
+            ...(config.inbounds ?? []),
+            ...(config.outbounds ?? []),
+            ...(config.services ?? []),
+          ].some((item) => VPN_TYPES.has(item.type ?? '') || USBIP_TYPES.has(item.type ?? ''));
+          usbip = [
+            ...(config.inbounds ?? []),
+            ...(config.outbounds ?? []),
+            ...(config.services ?? []),
+          ].some((item) => USBIP_TYPES.has(item.type ?? ''));
+        } catch {
+          // An unreadable profile simply shows no extra entries.
+        }
+        this.featureCache.set({ profileId: profile.id, vpn, usbip });
+      });
+    });
   }
 }
+
+interface ProfileConfig {
+  endpoints?: { type?: string }[];
+  inbounds?: { type?: string }[];
+  outbounds?: { type?: string }[];
+  services?: { type?: string }[];
+}
+
+const VPN_TYPES: Set<string> = new Set(['openconnect', 'openvpn-client', 'openvpn-server']);
+const USBIP_TYPES: Set<string> = new Set(['usbip-client', 'usbip-server', 'usbip']);

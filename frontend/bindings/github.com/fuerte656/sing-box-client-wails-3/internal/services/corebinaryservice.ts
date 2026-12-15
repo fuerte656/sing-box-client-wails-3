@@ -8,7 +8,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
 
 /**
  * BinaryPath is the native path of the sing-box executable (it may not exist yet).
@@ -44,6 +44,14 @@ export function Install(downloadURL: string): $CancellablePromise<void> {
  */
 export function ReleaseAssetName(version: string): $CancellablePromise<string> {
     return $Call.ByID(2778459991, version);
+}
+
+/**
+ * Schema returns the JSON Schema of the installed sing-box binary (sing-box 1.14+), for the
+ * configuration editor's completion.
+ */
+export function Schema(): $CancellablePromise<string> {
+    return $Call.ByID(3865437472);
 }
 
 /**

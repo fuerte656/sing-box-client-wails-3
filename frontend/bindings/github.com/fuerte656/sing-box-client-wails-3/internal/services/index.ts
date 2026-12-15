@@ -14,7 +14,7 @@ export {
     TrayService
 };
 
-export type {
+export {
     DirEntry,
     FileStat,
     HostInfo,

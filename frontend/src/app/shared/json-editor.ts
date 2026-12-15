@@ -11,6 +11,7 @@ import {
   output,
   untracked,
 } from '@angular/core';
+import { autocompletion } from '@codemirror/autocomplete';
 import { json } from '@codemirror/lang-json';
 import { Diagnostic, linter, lintGutter } from '@codemirror/lint';
 import { Compartment, EditorState, Extension } from '@codemirror/state';
@@ -19,26 +20,32 @@ import { EditorView, keymap } from '@codemirror/view';
 import { indentWithTab } from '@codemirror/commands';
 import { basicSetup } from 'codemirror';
 import { jsonErrorOffset, parseConfig, toStrictJson } from '../core/json';
+import { SchemaService } from '../core/schema.service';
 import { SettingsService, ThemeMode } from '../core/settings.service';
+import { deprecationDiagnostics } from './json-deprecation';
+import { schemaCompletion } from './json-schema-completion';
 
-/** Lints JSON while tolerating comments and trailing commas, which sing-box accepts. */
+/**
+ * Lints JSON while tolerating comments and trailing commas, which sing-box accepts, and adds
+ * warnings for fields sing-box 1.16 removes (see json-deprecation.ts).
+ */
 const jsonWithCommentsLinter: Extension = linter((view): Diagnostic[] => {
   const text: string = view.state.doc.toString();
   if (!text.trim()) return [];
+  const diagnostics: Diagnostic[] = [];
   try {
     JSON.parse(toStrictJson(text));
-    return [];
   } catch (e) {
     const offset: number = Math.min(jsonErrorOffset(e, text) ?? 0, text.length);
-    return [
-      {
-        from: offset,
-        to: Math.min(offset + 1, text.length),
-        severity: 'error',
-        message: (e as Error).message,
-      },
-    ];
+    diagnostics.push({
+      from: offset,
+      to: Math.min(offset + 1, text.length),
+      severity: 'error',
+      message: (e as Error).message,
+    });
   }
+  diagnostics.push(...deprecationDiagnostics(text));
+  return diagnostics;
 });
 
 /**
@@ -70,6 +77,7 @@ const jsonWithCommentsLinter: Extension = linter((view): Diagnostic[] => {
 export class JsonEditor {
   private readonly host: ElementRef<HTMLElement> = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly settingsService: SettingsService = inject(SettingsService);
+  private readonly schemaService: SchemaService = inject(SchemaService);
 
   readonly value: InputSignal<string> = input('');
   readonly readOnly: InputSignal<boolean> = input(false);
@@ -90,6 +98,8 @@ export class JsonEditor {
             basicSetup,
             keymap.of([indentWithTab]),
             json(),
+            // Schema-driven completion from the installed core; replaces the default sources.
+            autocompletion({ override: [schemaCompletion(this.schemaService)], activateOnTyping: true }),
             lintGutter(),
             jsonWithCommentsLinter,
             this.themeCompartment.of(this.isDark() ? oneDark : []),

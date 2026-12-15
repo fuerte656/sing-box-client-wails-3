@@ -6,10 +6,22 @@ import { DaemonClient, GrpcStatus, GrpcWebError } from './daemon-client';
 import { TailscaleStateService } from './tailscale-state.service';
 import { downloadTaildropFile as downloadToFile } from './taildrop-download';
 import {
+  DeprecatedWarnings,
+  NetworkQualityTestProgress,
+  NetworkQualityTestRequest,
+  OpenConnectAuthResponseSubmission,
+  OpenConnectAuthChallengeCancel,
+  OpenConnectStatusUpdate,
+  OpenVPNChallengeSubmission,
+  OpenVPNChallengeCancel,
+  OpenVPNStatusUpdate,
+  STUNTestProgress,
+  STUNTestRequest,
   TaildropInbox,
   TaildropSendServerMessage,
   TailscaleEndpointStatus,
   TailscalePingResponse,
+  USBIPServerStatusUpdate,
 } from './models';
 
 export interface DaemonEndpoint {
@@ -124,6 +136,58 @@ export class DaemonService {
   /** Opens a SendTaildropFiles stream (start, chunks, fileDone…) — used by TaildropSendService. */
   sendTaildropStream(onMessage: (message: TaildropSendServerMessage) => void) {
     return this.require().bidi<object, TaildropSendServerMessage>('SendTaildropFiles', onMessage);
+  }
+
+  /** Streams a network quality test (download/upload capacity, like speed.clickhouse & Mensura). */
+  networkQualityTest(
+    request: NetworkQualityTestRequest,
+    onProgress: (progress: NetworkQualityTestProgress) => void,
+    signal: AbortSignal,
+  ) {
+    return this.require().stream<NetworkQualityTestProgress>('StartNetworkQualityTest', request, onProgress, signal);
+  }
+
+  /** Streams a STUN test (external address and NAT behavior) through an outbound. */
+  stunTest(request: STUNTestRequest, onProgress: (progress: STUNTestProgress) => void, signal: AbortSignal) {
+    return this.require().stream<STUNTestProgress>('StartSTUNTest', request, onProgress, signal);
+  }
+
+  /** Deprecation warnings for the running configuration (fields sing-box plans to remove). */
+  async deprecatedWarnings(): Promise<DeprecatedWarnings> {
+    return this.require().unary<DeprecatedWarnings>('GetDeprecatedWarnings');
+  }
+
+  subscribeOpenConnectStatus(onUpdate: (update: OpenConnectStatusUpdate) => void, signal: AbortSignal) {
+    return this.require().stream<OpenConnectStatusUpdate>('SubscribeOpenConnectStatus', {}, onUpdate, signal);
+  }
+
+  subscribeOpenVPNStatus(onUpdate: (update: OpenVPNStatusUpdate) => void, signal: AbortSignal) {
+    return this.require().stream<OpenVPNStatusUpdate>('SubscribeOpenVPNStatus', {}, onUpdate, signal);
+  }
+
+  async submitOpenConnectAuth(submission: OpenConnectAuthResponseSubmission): Promise<void> {
+    await this.require().unary('SubmitOpenConnectAuthResponse', submission);
+  }
+
+  async cancelOpenConnectAuth(cancel: OpenConnectAuthChallengeCancel): Promise<void> {
+    await this.require().unary('CancelOpenConnectAuthChallenge', cancel);
+  }
+
+  async submitOpenVPNChallenge(submission: OpenVPNChallengeSubmission): Promise<void> {
+    await this.require().unary('SubmitOpenVPNChallengeResponse', submission);
+  }
+
+  async cancelOpenVPNChallenge(cancel: OpenVPNChallengeCancel): Promise<void> {
+    await this.require().unary('CancelOpenVPNChallenge', cancel);
+  }
+
+  subscribeUSBIPServerStatus(onUpdate: (update: USBIPServerStatusUpdate) => void, signal: AbortSignal) {
+    return this.require().stream<USBIPServerStatusUpdate>('SubscribeUSBIPServerStatus', {}, onUpdate, signal);
+  }
+
+  /** Opens the ProvideUSBDevices provider stream (attach/detach devices of dynamic USB/IP servers). */
+  provideUSBDevices(onMessage: (message: unknown) => void) {
+    return this.require().bidi<object, unknown>('ProvideUSBDevices', onMessage);
   }
 
   /** Opens `sing-box api tailscale ssh` in a terminal window (needs a TUN inbound to route to the peer). */

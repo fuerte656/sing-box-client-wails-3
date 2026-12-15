@@ -49,3 +49,35 @@ mat-button-toggle-group {
   gap: 8px;
   margin-top: 8px;
 }
+
+.templates {
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 12px;
+  margin-bottom: 8px;
+
+  mat-divider {
+    display: none;
+  }
+}
+
+.wizard {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  .pair {
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+
+    > * {
+      flex: 1;
+    }
+  }
+
+  &.realm {
+    border-left: 3px solid var(--mat-sys-outline-variant);
+    padding-left: 12px;
+    margin-top: 4px;
+  }
+}
