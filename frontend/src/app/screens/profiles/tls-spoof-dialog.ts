@@ -1,5 +1,5 @@
-import { Component, inject } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, computed, inject, signal } from '@angular/core';
+import { FormField, form } from '@angular/forms/signals';
 import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -34,17 +34,17 @@ export interface TlsSpoofDialogData {
  */
 @Component({
   selector: 'app-tls-spoof-dialog',
-  imports: [FormsModule, MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatSlideToggleModule],
+  imports: [FormField, MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatSlideToggleModule],
   template: `
     <h2 mat-dialog-title>TLS fingerprint (uTLS)</h2>
     <mat-dialog-content class="form">
-      <mat-slide-toggle [(ngModel)]="enabled">
+      <mat-slide-toggle [formField]="form.enabled">
         {{ data.currentEnabled ? 'Change fingerprint' : 'Present a browser TLS fingerprint on every TLS outbound' }}
       </mat-slide-toggle>
-      @if (enabled) {
+      @if (enabled()) {
         <mat-form-field appearance="outline">
           <mat-label>Fingerprint</mat-label>
-          <mat-select [(ngModel)]="fingerprint">
+          <mat-select [formField]="form.fingerprint">
             <mat-option value="">implicit (client default)</mat-option>
             @for (f of fingerprints; track f) {
               <mat-option [value]="f">{{ f }}</mat-option>
@@ -57,7 +57,7 @@ export interface TlsSpoofDialogData {
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>SNI override</mat-label>
-          <input matInput [(ngModel)]="serverName" placeholder="keep each outbound's server_name" />
+          <input matInput [formField]="form.serverName" placeholder="keep each outbound's server_name" />
         </mat-form-field>
         @if (data.outboundTags.length) {
           <p class="muted">
@@ -82,10 +82,18 @@ export class TlsSpoofDialog {
   readonly data: TlsSpoofDialogData = inject(MAT_DIALOG_DATA);
   readonly fingerprints: string[] = UTLS_FINGERPRINTS;
 
-  enabled: boolean = this.data.currentEnabled;
-  fingerprint: string = this.data.currentFingerprint;
-  serverName: string = this.data.currentServerName;
-  applyToAll: boolean = true;
+  /** The dialog's inputs, as one signal-form model. */
+  private readonly model = signal({
+    enabled: this.data.currentEnabled,
+    fingerprint: this.data.currentFingerprint,
+    serverName: this.data.currentServerName,
+  });
+  readonly form = form(this.model);
+  readonly enabled = computed(() => this.model().enabled);
+  readonly fingerprint = computed(() => this.model().fingerprint);
+  readonly serverName = computed(() => this.model().serverName);
+  /** Never edited in the UI; the helper always targets every TLS outbound. */
+  readonly applyToAll: boolean = true;
 
   cancel(): void {
     this.dialogRef.close(null);
@@ -93,9 +101,9 @@ export class TlsSpoofDialog {
 
   apply(): void {
     this.dialogRef.close({
-      enabled: this.enabled,
-      fingerprint: this.fingerprint,
-      serverName: this.serverName.trim(),
+      enabled: this.enabled(),
+      fingerprint: this.fingerprint(),
+      serverName: this.serverName().trim(),
       applyToAll: this.applyToAll,
     });
   }

@@ -8,7 +8,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -88,10 +88,8 @@ export function ReadBinary(path: string, pos: number, size: number): $Cancellabl
 /**
  * ReadDir lists a directory, or its whole tree when recursive.
  */
-export function ReadDir(path: string, recursive: boolean): $CancellablePromise<$models.DirEntry[]> {
-    return $Call.ByID(2485730353, path, recursive).then(($result: any) => {
-        return $$createType1($result);
-    });
+export function ReadDir(path: string, recursive: boolean): $CancellablePromise<$models.DirEntry[] | null> {
+    return $Call.ByID(2485730353, path, recursive);
 }
 
 /**
@@ -119,9 +117,7 @@ export function Size(path: string): $CancellablePromise<number> {
  * Stat describes a path; nil when it does not exist.
  */
 export function Stat(path: string): $CancellablePromise<$models.FileStat | null> {
-    return $Call.ByID(3974492664, path).then(($result: any) => {
-        return $$createType3($result);
-    });
+    return $Call.ByID(3974492664, path);
 }
 
 /**
@@ -134,9 +130,3 @@ export function WriteBinary(path: string, data: string): $CancellablePromise<voi
 export function WriteText(path: string, data: string): $CancellablePromise<void> {
     return $Call.ByID(3969458102, path, data);
 }
-
-// Private type creation functions
-const $$createType0 = $models.DirEntry.createFrom;
-const $$createType1 = $Create.Array($$createType0);
-const $$createType2 = $models.FileStat.createFrom;
-const $$createType3 = $Create.Nullable($$createType2);

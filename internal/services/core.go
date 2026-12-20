@@ -125,9 +125,16 @@ func (CoreBinaryService) ReleaseAssetName(version string) string {
 }
 
 // Install downloads a release asset and installs it; sing-box must be stopped first.
+// The previous binary is kept as a backup that RestorePrevious can put back.
 // Progress is reported as EventCoreInstallStage.
 func (CoreBinaryService) Install(ctx context.Context, downloadURL string) error {
 	return corebin.Install(ctx, downloadURL, "sing-box-client", func(stage string) {
 		application.Get().Event.Emit(EventCoreInstallStage, stage)
 	})
+}
+
+// RestorePrevious puts the binary saved by the last install back, undoing an update whose
+// configuration check failed; it reports whether a backup existed.
+func (CoreBinaryService) RestorePrevious() (bool, error) {
+	return corebin.RestorePrevious()
 }

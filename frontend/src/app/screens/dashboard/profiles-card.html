@@ -26,7 +26,14 @@
     } @else {
       <mat-radio-group [value]="profileService.selectedId()" class="list">
         @for (profile of profileService.profiles(); track profile.id; let first = $first, last = $last) {
-          <div class="row" [class.selected]="profile.id === profileService.selectedId()" (click)="select(profile)">
+          <div
+            class="row"
+            [class.selected]="profile.id === profileService.selectedId()"
+            role="button"
+            tabindex="0"
+            (click)="select(profile)"
+            (keydown.enter)="select(profile)"
+          >
             <mat-radio-button [value]="profile.id" (click)="$event.stopPropagation(); select(profile)" />
             <div class="info">
               <span class="name">{{ profile.name }}</span>

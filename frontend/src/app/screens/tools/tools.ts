@@ -177,5 +177,5 @@ interface ProfileConfig {
   services?: { type?: string }[];
 }
 
-const VPN_TYPES: Set<string> = new Set(['openconnect', 'openvpn-client', 'openvpn-server']);
-const USBIP_TYPES: Set<string> = new Set(['usbip-client', 'usbip-server', 'usbip']);
+const VPN_TYPES = new Set<string>(['openconnect', 'openvpn-client', 'openvpn-server']);
+const USBIP_TYPES = new Set<string>(['usbip-client', 'usbip-server', 'usbip']);

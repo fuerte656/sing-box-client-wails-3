@@ -77,7 +77,7 @@ export class Groups {
       await this.dialogs.error('URL test failed', e);
     } finally {
       this.testing.update((s) => {
-        const next: Set<string> = new Set(s);
+        const next = new Set<string>(s);
         next.delete(group.name);
         return next;
       });

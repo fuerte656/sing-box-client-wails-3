@@ -2,7 +2,11 @@
   "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
   "version": 1,
   "cli": {
-    "packageManager": "npm"
+    "packageManager": "npm",
+    "schematicCollections": [
+      "angular-eslint"
+    ],
+    "analytics": false
   },
   "newProjectRoot": "projects",
   "projects": {
@@ -35,10 +39,7 @@
               "node_modules/material-symbols/outlined.css",
               "src/styles.scss"
             ],
-            "allowedCommonJsDependencies": [
-              "protobufjs",
-              "@protobufjs/*"
-            ],
+            "allowedCommonJsDependencies": ["protobufjs", "@protobufjs/*"],
             "outputPath": {
               "base": "dist",
               "browser": ""
@@ -86,6 +87,12 @@
         },
         "test": {
           "builder": "@angular/build:unit-test"
+        },
+        "lint": {
+          "builder": "@angular-eslint/builder:lint",
+          "options": {
+            "lintFilePatterns": ["src/**/*.ts", "src/**/*.html"]
+          }
         }
       }
     }

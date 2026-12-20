@@ -35,10 +35,16 @@ export interface SystemProxyStatus {
 
 const START_TIMEOUT: number = 30_000;
 const STOP_TIMEOUT: number = 5_000;
-const SYSTEM_PROXY_INBOUNDS: Set<string> = new Set(['mixed', 'http']);
+const SYSTEM_PROXY_INBOUNDS = new Set<string>(['mixed', 'http']);
 /** First sing-box release with the `api` service (daemon.StartedService over gRPC/gRPC-Web). */
 const API_SERVICE_MIN_VERSION: string = '1.14.0-alpha';
 const API_SERVICE_TAG: string = 'sing-box-client-api';
+/**
+ * First sing-box release that removed the ccm and ocm services (sing-box 1.14.10 release notes);
+ * configurations using them must move to ADE.
+ */
+const REMOVED_SERVICES_MIN_VERSION: string = '1.14.10';
+const REMOVED_SERVICES = new Set<string>(['ccm', 'ocm']);
 
 /**
  * Runs sing-box through the Go backend (CoreService), which owns the process: the desktop
@@ -146,6 +152,16 @@ export class SingBoxService {
         this.fail('invalidConfiguration', errorMessage(e));
         return;
       }
+      // sing-box 1.14.10 removed the ccm/ocm services: fail with the reason instead of letting
+      // the core die on startup.
+      const removed: string = this.removedServiceType(config);
+      if (removed) {
+        this.fail(
+          'invalidConfiguration',
+          `sing-box ${this.coreBinaryService.version()} removed the "${removed}" service; migrate to ADE before starting.`,
+        );
+        return;
+      }
 
       const endpoint: ClashEndpoint = this.applyOverrides(config);
       const daemonEndpoint: DaemonEndpoint | null = this.applyApiService(config);
@@ -198,8 +214,8 @@ export class SingBoxService {
   }
 
   /**
-   * Same idea as SFA's OverrideOptions: the client owns the Clash API endpoint
-   * and the system proxy switch; everything else in the profile is left as is.
+   * Same idea as SFA's OverrideOptions: the client owns the Clash API endpoint and the system
+   * proxy switch; everything else in the profile is left as is.
    */
   private applyOverrides(config: Record<string, any>): ClashEndpoint {
     const experimental: Record<string, any> = (config['experimental'] ??= {});
@@ -255,6 +271,17 @@ export class SingBoxService {
       baseUrl: `http://${host.includes(':') ? `[${host}]` : host}:${service['listen_port']}`,
       secret: service['secret'] ?? '',
     };
+  }
+
+  /** The type of a service the installed sing-box removed, or '' when the config declares none. */
+  private removedServiceType(config: Record<string, any>): string {
+    const version: string | null = this.coreBinaryService.version();
+    if (!version || compareVersions(version, REMOVED_SERVICES_MIN_VERSION) < 0) return '';
+    const services: any[] = Array.isArray(config['services']) ? config['services'] : [];
+    for (const service of services) {
+      if (service && REMOVED_SERVICES.has(String(service['type']))) return String(service['type']);
+    }
+    return '';
   }
 
   private async waitUntilReady(endpoint: ClashEndpoint): Promise<boolean> {

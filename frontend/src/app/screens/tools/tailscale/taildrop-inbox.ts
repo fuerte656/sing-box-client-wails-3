@@ -1,5 +1,5 @@
 import { DatePipe, Location } from '@angular/common';
-import { Component, DestroyRef, WritableSignal, Signal, InputSignal, computed, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, WritableSignal, Signal, InputSignal, computed, inject, input, signal, OnInit } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
@@ -139,7 +139,7 @@ import { BytesPipe } from '../../../shared/format';
   `,
   styleUrl: './tailscale.scss',
 })
-export class TaildropInboxScreen {
+export class TaildropInboxScreen implements OnInit {
   private readonly daemonService: DaemonService = inject(DaemonService);
   private readonly taildropService: TaildropService = inject(TaildropService);
   private readonly platformService: PlatformService = inject(PlatformService);
@@ -250,7 +250,7 @@ export class TaildropInboxScreen {
     while (!signal.aborted) {
       try {
         await this.daemonService.subscribeTaildropInbox(this.tag(), (inbox) => this.inbox.set(inbox), signal);
-      } catch (e) {
+      } catch {
         if (signal.aborted) return;
         this.inbox.update((current) => current ?? { endpointTag: this.tag(), files: [], receiving: [] });
       }

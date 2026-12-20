@@ -8,7 +8,7 @@ import { SettingsService } from './settings.service';
 export type ProfileType = 'local' | 'remote';
 
 /** Outbound types the Groups screen lists. */
-const GROUP_OUTBOUNDS: Set<string> = new Set(['selector', 'urltest']);
+const GROUP_OUTBOUNDS = new Set<string>(['selector', 'urltest']);
 
 export interface Profile {
   id: number;
@@ -255,6 +255,6 @@ export function validateJson(content: string): void {
   try {
     parseConfig(content);
   } catch (e) {
-    throw new Error(`Invalid configuration: ${(e as Error).message}`);
+    throw new Error(`Invalid configuration: ${(e as Error).message}`, { cause: e });
   }
 }

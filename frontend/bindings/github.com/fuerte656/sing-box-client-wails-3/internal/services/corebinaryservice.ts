@@ -8,7 +8,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
 /**
  * BinaryPath is the native path of the sing-box executable (it may not exist yet).
@@ -33,6 +33,7 @@ export function CoreDir(): $CancellablePromise<string> {
 
 /**
  * Install downloads a release asset and installs it; sing-box must be stopped first.
+ * The previous binary is kept as a backup that RestorePrevious can put back.
  * Progress is reported as EventCoreInstallStage.
  */
 export function Install(downloadURL: string): $CancellablePromise<void> {
@@ -44,6 +45,14 @@ export function Install(downloadURL: string): $CancellablePromise<void> {
  */
 export function ReleaseAssetName(version: string): $CancellablePromise<string> {
     return $Call.ByID(2778459991, version);
+}
+
+/**
+ * RestorePrevious puts the binary saved by the last install back, undoing an update whose
+ * configuration check failed; it reports whether a backup existed.
+ */
+export function RestorePrevious(): $CancellablePromise<boolean> {
+    return $Call.ByID(3795444650);
 }
 
 /**

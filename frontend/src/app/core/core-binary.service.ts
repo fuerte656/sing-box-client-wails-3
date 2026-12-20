@@ -113,6 +113,16 @@ export class CoreBinaryService {
     }
     await this.refresh();
   }
+
+  /**
+   * Puts the binary saved by the last install back, undoing an update that failed its
+   * configuration check; resolves to false when there is no backup.
+   */
+  async restorePrevious(): Promise<boolean> {
+    const restored: boolean = await CoreBinaryBackend.RestorePrevious();
+    await this.refresh();
+    return restored;
+  }
 }
 
 /** Compares dotted versions with an optional prerelease suffix; returns >0 when a is newer. */

@@ -1,6 +1,6 @@
 import { ScrollingModule } from '@angular/cdk/scrolling';
 import { Component, computed, inject, Signal, signal, WritableSignal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { FieldTree, FormField, form } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -21,13 +21,17 @@ export type ConnectionSort = 'date' | 'traffic' | 'trafficTotal';
 interface ConnectionsViewState {
   state: WritableSignal<ConnectionState>;
   sort: WritableSignal<ConnectionSort>;
-  query: WritableSignal<string>;
+  /**
+   * The search query's model. The form wrapping it is created per component instance because
+   * form() needs an injection context; the model survives navigation like the rest of the state.
+   */
+  query: WritableSignal<{ query: string }>;
 }
 
 const viewState: ConnectionsViewState = {
   state: signal<ConnectionState>('active'),
   sort: signal<ConnectionSort>('date'),
-  query: signal<string>(''),
+  query: signal<{ query: string }>({ query: '' }),
 };
 
 export function connectionTarget(c: Connection): string {
@@ -38,7 +42,7 @@ export function connectionTarget(c: Connection): string {
 @Component({
   selector: 'app-connections',
   imports: [
-    FormsModule,
+    FormField,
     RouterLink,
     ScrollingModule,
     MatButtonModule,
@@ -61,7 +65,8 @@ export class Connections {
 
   readonly state: WritableSignal<ConnectionState> = viewState.state;
   readonly sort: WritableSignal<ConnectionSort> = viewState.sort;
-  readonly query: WritableSignal<string> = viewState.query;
+  readonly queryForm: FieldTree<{ query: string }> = form(viewState.query);
+  readonly query: Signal<string> = computed(() => this.queryForm.query().value());
   readonly target: (c: Connection) => string = connectionTarget;
   /** Row height in px (connections.scss .row), for the virtual scroll viewport. */
   readonly rowHeight: number = 57;
@@ -125,5 +130,10 @@ export class Connections {
 
   processName(c: Connection): string {
     return c.metadata.processPath?.replace(/\\/g, '/').split('/').pop() ?? '';
+  }
+
+  /** Empties the search box (the suffix button). */
+  clearQuery(): void {
+    this.queryForm.query().value.set('');
   }
 }

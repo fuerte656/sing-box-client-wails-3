@@ -1,6 +1,6 @@
 import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
 import { Component, WritableSignal, Signal, afterRenderEffect, computed, effect, inject, signal, viewChild } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { FieldTree, FormField, form } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -20,18 +20,22 @@ import { Dialogs } from '../../shared/dialogs';
 
 interface LogViewState {
   level: WritableSignal<LogLevel>;
-  query: WritableSignal<string>;
+  /**
+   * The search query's model. The form wrapping it is created per component instance because
+   * form() needs an injection context; the model survives navigation like the rest of the state.
+   */
+  query: WritableSignal<{ query: string }>;
 }
 
 const viewState: LogViewState = {
   level: signal<LogLevel>('trace'),
-  query: signal<string>(''),
+  query: signal<{ query: string }>({ query: '' }),
 };
 
 @Component({
   selector: 'app-log',
   imports: [
-    FormsModule,
+    FormField,
     ScrollingModule,
     MatButtonModule,
     MatFormFieldModule,
@@ -52,7 +56,8 @@ export class Log {
 
   readonly levels: LogLevel[] = LOG_LEVELS;
   readonly level: WritableSignal<LogLevel> = viewState.level;
-  readonly query: WritableSignal<string> = viewState.query;
+  readonly queryForm: FieldTree<{ query: string }> = form(viewState.query);
+  readonly query: Signal<string> = computed(() => this.queryForm.query().value());
   /** While paused the view keeps showing a frozen snapshot. */
   readonly paused: WritableSignal<boolean> = signal(false);
   private readonly snapshot: WritableSignal<LogEntry[]> = signal<LogEntry[]>([]);

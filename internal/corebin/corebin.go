@@ -27,6 +27,9 @@ import (
 
 var versionPattern = regexp.MustCompile(`sing-box version (\S+)`)
 
+// backupSuffix marks the copy of the previous binary that an install keeps for RestorePrevious.
+const backupSuffix = ".old"
+
 // Dir is <data>/core, created on demand.
 func Dir() (string, error) {
 	dir, err := appdata.Path("core")
@@ -132,7 +135,8 @@ func ReleaseAssetName(version string) string {
 type Stage func(stage string)
 
 // Install downloads a release archive and replaces the files in <data>/core with its contents.
-// sing-box must not be running, as Windows keeps a running binary locked.
+// sing-box must not be running, as Windows keeps a running binary locked. The current binary is
+// renamed to <name>.old first, so RestorePrevious can undo a failed update.
 func Install(ctx context.Context, url string, userAgent string, stage Stage) error {
 	coreDir, err := Dir()
 	if err != nil {
@@ -152,6 +156,11 @@ func Install(ctx context.Context, url string, userAgent string, stage Stage) err
 		return fmt.Errorf("archive does not contain %s", core.BinaryName())
 	}
 	stage("installing")
+	// Back the current binary up before touching the folder: a failed install (or one whose
+	// config check fails afterwards) rolls back to it.
+	if err := backup(); err != nil {
+		return err
+	}
 	for name, data := range files {
 		target := filepath.Join(coreDir, name)
 		// Write next to the target and rename over it, so a failed write leaves the old file.
@@ -165,6 +174,36 @@ func Install(ctx context.Context, url string, userAgent string, stage Stage) err
 		}
 	}
 	return nil
+}
+
+// backup renames the installed binary to <name>.old, replacing an older backup. It does nothing
+// when no binary is installed yet.
+func backup() error {
+	binary, err := Binary()
+	if err != nil {
+		return err
+	}
+	if _, err := os.Stat(binary); err != nil {
+		return nil
+	}
+	_ = os.Remove(binary + backupSuffix)
+	return os.Rename(binary, binary+backupSuffix)
+}
+
+// RestorePrevious puts the binary saved by the last install back and reports whether one existed.
+func RestorePrevious() (bool, error) {
+	binary, err := Binary()
+	if err != nil {
+		return false, err
+	}
+	backup := binary + backupSuffix
+	if _, err := os.Stat(backup); err != nil {
+		return false, nil
+	}
+	if err := os.Rename(backup, binary); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 // extract returns the regular files of the archive by base name (releases keep them in one folder).

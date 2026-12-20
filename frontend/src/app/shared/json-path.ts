@@ -50,6 +50,8 @@ interface RawFrame {
   value: string | null;
   /** Range of the open (unclosed) string token, if any. */
   openStringFrom: number;
+  /** The last property finishKey recorded, so its value can be filled in once read. */
+  lastProp?: ScannedProperty;
 }
 
 /**
@@ -88,9 +90,17 @@ export function scanJson(text: string, limit: number = text.length): ScanResult 
 
   /** Records a completed property (key + optional scalar value) and updates the frame. */
   const finishKey = (frame: RawFrame, key: string, from: number, to: number): void => {
-    properties.push({ key, from, to, path: [...frame.path, key] });
+    const prop: ScannedProperty = { key, from, to, path: [...frame.path, key] };
+    properties.push(prop);
+    frame.lastProp = prop;
     frame.pendingKey = key;
     frame.fresh = false;
+  };
+
+  /** Fills in the value of the property finishKey recorded, once its scalar token closed. */
+  const finishValue = (frame: RawFrame, value: string): void => {
+    if (frame.lastProp) frame.lastProp.valueText = value;
+    frame.lastProp = undefined;
   };
 
   let i = 0;
@@ -125,7 +135,6 @@ export function scanJson(text: string, limit: number = text.length): ScanResult 
         frame.openString = true;
         frame.openStringFrom = i;
         frame.fresh = false;
-        i = limit;
         break;
       }
       frame.openString = false;
@@ -141,6 +150,7 @@ export function scanJson(text: string, limit: number = text.length): ScanResult 
           else {
             frame.value = content;
             frame.fresh = false;
+            finishValue(frame, content);
           }
         } else {
           // Value of the pending key.
@@ -149,6 +159,7 @@ export function scanJson(text: string, limit: number = text.length): ScanResult 
           frame.pendingKey = null;
           frame.index++;
           frame.fresh = false;
+          finishValue(frame, content);
           i = j + 1;
           continue;
         }
@@ -228,6 +239,7 @@ export function scanJson(text: string, limit: number = text.length): ScanResult 
         frame.valueMode = false;
         frame.pendingKey = null;
         frame.index++;
+        finishValue(frame, frame.value);
       } else if (frame.kind === 'array') {
         frame.index++;
       }

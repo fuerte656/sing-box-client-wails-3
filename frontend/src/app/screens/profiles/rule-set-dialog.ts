@@ -1,5 +1,5 @@
-import { Component, inject } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, computed, inject, signal } from '@angular/core';
+import { FormField, form } from '@angular/forms/signals';
 import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -24,10 +24,26 @@ export interface RuleSetDialogData {
  * Builds a rule-set entry (remote URL or local file, source or binary format, multi-tag,
  * initial_path) plus an optional route rule that matches the set (feature #10).
  */
+/** The dialog's inputs, as one signal-form model. */
+interface RuleSetModel {
+  tags: string;
+  source: 'remote' | 'local';
+  format: 'source' | 'binary';
+  url: string;
+  updateInterval: string;
+  path: string;
+  initialPathEnabled: boolean;
+  initialPath: string;
+  withRule: boolean;
+  ruleType: string;
+  ruleMatch: string;
+  ruleOutbound: string;
+}
+
 @Component({
   selector: 'app-rule-set-dialog',
   imports: [
-    FormsModule,
+    FormField,
     MatDialogModule,
     MatButtonModule,
     MatFormFieldModule,
@@ -40,62 +56,62 @@ export interface RuleSetDialogData {
     <mat-dialog-content class="form">
       <mat-form-field appearance="outline">
         <mat-label>Tags (comma separated)</mat-label>
-        <input matInput [(ngModel)]="tags" placeholder="my-ruleset" />
+        <input matInput [formField]="form.tags" placeholder="my-ruleset" />
         <mat-hint>Several tags share one rule-set; rules can reference the set by any of its tags.</mat-hint>
       </mat-form-field>
 
       <div class="pair">
         <mat-form-field appearance="outline">
           <mat-label>Source</mat-label>
-          <mat-select [(ngModel)]="source">
+          <mat-select [formField]="form.source">
             <mat-option value="remote">Remote URL</mat-option>
             <mat-option value="local">Local file</mat-option>
           </mat-select>
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>Format</mat-label>
-          <mat-select [(ngModel)]="format">
+          <mat-select [formField]="form.format">
             <mat-option value="source">source (JSON)</mat-option>
             <mat-option value="binary">binary (.srs)</mat-option>
           </mat-select>
         </mat-form-field>
       </div>
 
-      @if (source === 'remote') {
+      @if (source() === 'remote') {
         <mat-form-field appearance="outline">
           <mat-label>URL</mat-label>
-          <input matInput [(ngModel)]="url" placeholder="https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geo-site-standard-cn.srs" />
+          <input matInput [formField]="form.url" placeholder="https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geo-site-standard-cn.srs" />
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>Update interval</mat-label>
-          <input matInput [(ngModel)]="updateInterval" placeholder="72h" />
+          <input matInput [formField]="form.updateInterval" placeholder="72h" />
           <mat-hint>Like 24h, 72h, 168h; empty disables automatic updates.</mat-hint>
         </mat-form-field>
       } @else {
         <mat-form-field appearance="outline">
           <mat-label>Path</mat-label>
-          <input matInput [(ngModel)]="path" placeholder="/path/to/ruleset.srs" />
+          <input matInput [formField]="form.path" placeholder="/path/to/ruleset.srs" />
         </mat-form-field>
       }
 
-      @if (source === 'remote') {
+      @if (source() === 'remote') {
         <div class="pair">
-          <mat-slide-toggle [(ngModel)]="initialPathEnabled">initial_path</mat-slide-toggle>
-          @if (initialPathEnabled) {
+          <mat-slide-toggle [formField]="form.initialPathEnabled">initial_path</mat-slide-toggle>
+          @if (initialPathEnabled()) {
             <mat-form-field appearance="outline">
               <mat-label>Initial file</mat-label>
-              <input matInput [(ngModel)]="initialPath" placeholder="/path/to/ruleset.srs" />
+              <input matInput [formField]="form.initialPath" placeholder="/path/to/ruleset.srs" />
             </mat-form-field>
           }
         </div>
       }
 
-      <mat-slide-toggle [(ngModel)]="withRule">Add a route rule that uses this rule-set</mat-slide-toggle>
-      @if (withRule) {
+      <mat-slide-toggle [formField]="form.withRule">Add a route rule that uses this rule-set</mat-slide-toggle>
+      @if (withRule()) {
         <div class="pair">
           <mat-form-field appearance="outline" class="grow">
             <mat-label>Rule type</mat-label>
-            <mat-select [(ngModel)]="ruleType">
+            <mat-select [formField]="form.ruleType">
               <mat-option value="rule_set">rule_set (match by tags)</mat-option>
               <mat-option value="domain">domain</mat-option>
               <mat-option value="domain_suffix">domain_suffix</mat-option>
@@ -105,11 +121,11 @@ export interface RuleSetDialogData {
           </mat-form-field>
           <mat-form-field appearance="outline" class="grow">
             <mat-label>Match value(s)</mat-label>
-            <input matInput [(ngModel)]="ruleMatch" placeholder="example.com, .example.org" />
+            <input matInput [formField]="form.ruleMatch" placeholder="example.com, .example.org" />
           </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>Outbound</mat-label>
-            <mat-select [(ngModel)]="ruleOutbound">
+            <mat-select [formField]="form.ruleOutbound">
               @for (tag of data.outboundTags; track tag) {
                 <mat-option [value]="tag">{{ tag }}</mat-option>
               }
@@ -133,64 +149,79 @@ export class RuleSetDialog {
   private readonly dialogRef: MatDialogRef<RuleSetDialog, RuleSetResult | null> = inject(MatDialogRef);
   readonly data: RuleSetDialogData = inject(MAT_DIALOG_DATA);
 
-  tags: string = '';
-  source: 'remote' | 'local' = 'remote';
-  format: 'source' | 'binary' = 'source';
-  url: string = '';
-  updateInterval: string = '72h';
-  path: string = '';
-  initialPathEnabled: boolean = false;
-  initialPath: string = '';
-  withRule: boolean = true;
-  ruleType: string = 'rule_set';
-  ruleMatch: string = '';
-  ruleOutbound: string = this.data.outboundTags[0] ?? '';
+  private readonly model = signal<RuleSetModel>({
+    tags: '',
+    source: 'remote',
+    format: 'source',
+    url: '',
+    updateInterval: '72h',
+    path: '',
+    initialPathEnabled: false,
+    initialPath: '',
+    withRule: true,
+    ruleType: 'rule_set',
+    ruleMatch: '',
+    ruleOutbound: this.data.outboundTags[0] ?? '',
+  });
+  readonly form = form(this.model);
+  readonly tags = computed(() => this.model().tags);
+  readonly source = computed(() => this.model().source);
+  readonly format = computed(() => this.model().format);
+  readonly url = computed(() => this.model().url);
+  readonly updateInterval = computed(() => this.model().updateInterval);
+  readonly path = computed(() => this.model().path);
+  readonly initialPathEnabled = computed(() => this.model().initialPathEnabled);
+  readonly initialPath = computed(() => this.model().initialPath);
+  readonly withRule = computed(() => this.model().withRule);
+  readonly ruleType = computed(() => this.model().ruleType);
+  readonly ruleMatch = computed(() => this.model().ruleMatch);
+  readonly ruleOutbound = computed(() => this.model().ruleOutbound);
 
   cancel(): void {
     this.dialogRef.close(null);
   }
 
   apply(): void {
-    const tags: string[] = this.tags
+    const tags: string[] = this.tags()
       .split(',')
       .map((t) => t.trim())
       .filter(Boolean);
     if (!tags.length) return;
     const ruleSet: Record<string, unknown> =
-      this.source === 'remote'
+      this.source() === 'remote'
         ? {
             type: 'remote',
             tag: tags.length === 1 ? tags[0] : tags,
-            format: this.format,
-            url: this.url.trim(),
-            ...(this.updateInterval.trim() ? { update_interval: this.updateInterval.trim() } : {}),
-            ...(this.initialPathEnabled && this.initialPath.trim() ? { initial_path: this.initialPath.trim() } : {}),
+            format: this.format(),
+            url: this.url().trim(),
+            ...(this.updateInterval().trim() ? { update_interval: this.updateInterval().trim() } : {}),
+            ...(this.initialPathEnabled() && this.initialPath().trim() ? { initial_path: this.initialPath().trim() } : {}),
           }
         : {
             type: 'local',
             tag: tags.length === 1 ? tags[0] : tags,
-            format: this.format,
-            path: this.path.trim(),
+            format: this.format(),
+            path: this.path().trim(),
           };
-    if (this.source === 'remote' && !ruleSet['url']) return;
-    if (this.source === 'local' && !ruleSet['path']) return;
+    if (this.source() === 'remote' && !ruleSet['url']) return;
+    if (this.source() === 'local' && !ruleSet['path']) return;
 
     let rule: Record<string, unknown> | undefined;
-    if (this.withRule && this.ruleOutbound) {
-      rule = { outbound: this.ruleOutbound };
-      if (this.ruleType === 'rule_set') {
+    if (this.withRule() && this.ruleOutbound()) {
+      rule = { outbound: this.ruleOutbound() };
+      if (this.ruleType() === 'rule_set') {
         rule['rule_set'] = tags;
-      } else if (this.ruleType === 'geoip') {
-        rule['geoip'] = this.ruleMatch
+      } else if (this.ruleType() === 'geoip') {
+        rule['geoip'] = this.ruleMatch()
           .split(',')
           .map((m) => m.trim())
           .filter(Boolean);
-      } else if (this.ruleMatch.trim()) {
-        const values: string[] = this.ruleMatch
+      } else if (this.ruleMatch().trim()) {
+        const values: string[] = this.ruleMatch()
           .split(',')
           .map((m) => m.trim())
           .filter(Boolean);
-        rule[this.ruleType] = values.length === 1 ? values[0] : values;
+        rule[this.ruleType()] = values.length === 1 ? values[0] : values;
       }
     }
     this.dialogRef.close({ ruleSet, rule });

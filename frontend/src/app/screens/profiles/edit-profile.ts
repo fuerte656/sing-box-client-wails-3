@@ -1,6 +1,6 @@
 import { DatePipe, Location } from '@angular/common';
 import { Component, computed, effect, inject, input, Signal, InputSignal, signal, WritableSignal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { FormField, form } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -11,11 +11,19 @@ import { RouterLink } from '@angular/router';
 import { MIN_AUTO_UPDATE_INTERVAL, Profile, ProfileService } from '../../core/profile.service';
 import { Dialogs } from '../../shared/dialogs';
 
+/** The profile's editable fields, as one signal-form model. */
+interface EditProfileModel {
+  name: string;
+  remoteUrl: string;
+  autoUpdate: boolean;
+  autoUpdateInterval: number;
+}
+
 @Component({
   selector: 'app-edit-profile',
   imports: [
     DatePipe,
-    FormsModule,
+    FormField,
     RouterLink,
     MatButtonModule,
     MatFormFieldModule,
@@ -37,10 +45,12 @@ export class EditProfile {
 
   readonly minInterval: number = MIN_AUTO_UPDATE_INTERVAL;
   readonly profile: Signal<Profile | undefined> = computed(() => this.profileService.get(Number(this.id())));
-  readonly name: WritableSignal<string> = signal('');
-  readonly remoteUrl: WritableSignal<string> = signal('');
-  readonly autoUpdate: WritableSignal<boolean> = signal(true);
-  readonly autoUpdateInterval: WritableSignal<number> = signal(60);
+  private readonly model = signal<EditProfileModel>({ name: '', remoteUrl: '', autoUpdate: true, autoUpdateInterval: 60 });
+  readonly form = form(this.model);
+  readonly name: Signal<string> = computed(() => this.model().name);
+  readonly remoteUrl: Signal<string> = computed(() => this.model().remoteUrl);
+  readonly autoUpdate: Signal<boolean> = computed(() => this.model().autoUpdate);
+  readonly autoUpdateInterval: Signal<number> = computed(() => this.model().autoUpdateInterval);
   readonly busy: WritableSignal<boolean> = signal(false);
 
   readonly dirty: Signal<boolean> = computed(() => {
@@ -69,10 +79,12 @@ export class EditProfile {
       const p: Profile | undefined = this.profile();
       if (!p || p.id === loadedId) return;
       loadedId = p.id;
-      this.name.set(p.name);
-      this.remoteUrl.set(p.remoteUrl ?? '');
-      this.autoUpdate.set(!!p.autoUpdate);
-      this.autoUpdateInterval.set(p.autoUpdateInterval ?? 60);
+      this.model.set({
+        name: p.name,
+        remoteUrl: p.remoteUrl ?? '',
+        autoUpdate: !!p.autoUpdate,
+        autoUpdateInterval: p.autoUpdateInterval ?? 60,
+      });
     });
   }
 

@@ -138,7 +138,7 @@
           <div class="item">
             <mat-form-field appearance="outline" subscriptSizing="dynamic" class="ssh-user">
               <mat-label>User</mat-label>
-              <input matInput placeholder="current user" [ngModel]="sshUser()" (ngModelChange)="sshUser.set($event)" />
+              <input matInput placeholder="current user" [formField]="sshForm.sshUser" />
             </mat-form-field>
             <button mat-flat-button (click)="openSsh()">
               <mat-icon>terminal</mat-icon> Connect

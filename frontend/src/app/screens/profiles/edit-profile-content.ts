@@ -28,6 +28,9 @@ interface HelperConfig {
   imports: [MatButtonModule, MatIconModule, MatProgressBarModule, MatMenuModule, MatTooltipModule, JsonEditor],
   templateUrl: './edit-profile-content.html',
   styleUrl: './edit-profile-content.scss',
+  // Global shortcuts listen on the host so the template has no interaction handler on the page
+  // container (which would make it an accessible-focus target for no reason).
+  host: { '(keydown)': 'onKeydown($event)' },
 })
 export class EditProfileContent {
   private readonly profileService: ProfileService = inject(ProfileService);

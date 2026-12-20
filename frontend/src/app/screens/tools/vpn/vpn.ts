@@ -1,7 +1,5 @@
 import { Location } from '@angular/common';
 import { Component, DestroyRef, OnDestroy, inject, signal, WritableSignal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -42,7 +40,6 @@ function emptyDraft(): AuthDraft {
 @Component({
   selector: 'app-vpn-tools',
   imports: [
-    FormsModule,
     MatButtonModule,
     MatFormFieldModule,
     MatIconModule,
@@ -141,7 +138,13 @@ function emptyDraft(): AuthDraft {
                   @if (endpoint.authChallenge!.browser) {
                     <div class="browser">
                       This challenge continues in a web browser:
-                      <a (click)="openUrl(endpoint.authChallenge!.browser!.url)">{{ endpoint.authChallenge!.browser!.url }}</a>
+                      <a
+                        role="link"
+                        tabindex="0"
+                        (click)="openUrl(endpoint.authChallenge!.browser!.url)"
+                        (keydown.enter)="openUrl(endpoint.authChallenge!.browser!.url)"
+                        >{{ endpoint.authChallenge!.browser!.url }}</a
+                      >
                       @if (endpoint.authChallenge!.browser!.cookieNames?.length) {
                         <div class="muted">
                           Sign in, then the core picks up the {{ endpoint.authChallenge!.browser!.cookieNames!.join(', ') }}
@@ -237,7 +240,10 @@ function emptyDraft(): AuthDraft {
                   }
                   @if (endpoint.challenge!.url) {
                     <div class="muted">
-                      More at <a (click)="openUrl(endpoint.challenge!.url!)">{{ endpoint.challenge!.url }}</a>
+                      More at
+                      <a role="link" tabindex="0" (click)="openUrl(endpoint.challenge!.url!)" (keydown.enter)="openUrl(endpoint.challenge!.url!)"
+                        >{{ endpoint.challenge!.url }}</a
+                      >
                     </div>
                   }
                   <div class="actions">
@@ -313,7 +319,7 @@ export class VpnTools implements OnDestroy {
   readonly unsupported: WritableSignal<boolean> = signal(false);
 
   private readonly session: AbortController = new AbortController();
-  private readonly drafts: Map<string, WritableSignal<AuthDraft>> = new Map();
+  private readonly drafts = new Map<string, WritableSignal<AuthDraft>>();
 
   constructor() {
     void this.watch();

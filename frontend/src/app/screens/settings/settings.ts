@@ -1,5 +1,4 @@
 import { Component, computed, inject, Signal, signal, WritableSignal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCardModule } from '@angular/material/card';
@@ -18,8 +17,10 @@ import { CoreBinaryService, LatestRelease, compareVersions } from '../../core/co
 import { TaildropService } from '../../core/daemon/taildrop.service';
 import { NativeService } from '../../core/native.service';
 import { PlatformService } from '../../core/platform/platform.service';
+import { Profile, ProfileService } from '../../core/profile.service';
 import { ALL_DASHBOARD_CARDS, DashboardCard, SettingsService, ThemeMode } from '../../core/settings.service';
 import { Dialogs } from '../../shared/dialogs';
+import { errorMessage } from '../../shared/errors';
 import { BytesPipe } from '../../shared/format';
 import { browserEngine } from '../../shared/browser-engine';
 
@@ -35,7 +36,6 @@ const CARD_LABELS: Record<DashboardCard, string> = {
 @Component({
   selector: 'app-settings',
   imports: [
-    FormsModule,
     MatButtonModule,
     MatButtonToggleModule,
     MatCardModule,
@@ -58,6 +58,7 @@ export class Settings {
   readonly coreBinaryService: CoreBinaryService = inject(CoreBinaryService);
   readonly singBoxService: SingBoxService = inject(SingBoxService);
   readonly settingsService: SettingsService = inject(SettingsService);
+  readonly profileService: ProfileService = inject(ProfileService);
   private readonly taildropService: TaildropService = inject(TaildropService);
   /** Effective Taildrop folder (the Downloads folder unless one is chosen). */
   readonly taildropFolder: WritableSignal<string> = signal('');
@@ -130,17 +131,57 @@ export class Settings {
       if (!install) return;
     }
 
-    // The running binary is locked on Windows: stop, replace, then start again.
+    // The running binary is locked on Windows: stop, replace, verify against the active
+    // configuration, then start again (the old binary stays available for a rollback).
     const wasRunning: boolean = this.singBoxService.status() !== 'stopped';
     try {
       if (wasRunning) await this.singBoxService.stop();
       await this.coreBinaryService.install(release);
-      this.dialogs.toast(`sing-box ${this.coreBinaryService.version()} installed`);
+      // The new core can reject the configuration even though the old one accepted it (e.g.
+      // sing-box 1.14.10 removed the ccm/ocm services): roll back instead of starting into a
+      // failure the user cannot fix from here.
+      const invalid: string | null = await this.checkActiveProfile();
+      if (invalid) {
+        const restored: boolean = await this.coreBinaryService.restorePrevious();
+        const version: string | null = this.coreBinaryService.version();
+        await this.dialogs.error(
+          restored ? 'Update rolled back' : 'Update failed',
+          new Error(
+            restored
+              ? `sing-box ${release.version} rejected the configuration, so ${version ? `sing-box ${version} ` : ''}was restored.\n\n${invalid}`
+              : `sing-box ${release.version} rejected the configuration and no backup could be restored.\n\n${invalid}`,
+          ),
+        );
+      } else {
+        this.dialogs.toast(`sing-box ${this.coreBinaryService.version()} installed`);
+      }
     } catch (e) {
-      await this.dialogs.error('Failed to install sing-box', e);
+      // A failed install can leave the core half-replaced: restore the backup when there is one.
+      const restored: boolean = await this.coreBinaryService.restorePrevious().catch(() => false);
+      await this.dialogs.error(
+        'Failed to install sing-box',
+        restored ? new Error(`${errorMessage(e)}\nThe previous sing-box was restored.`) : e,
+      );
     } finally {
       if (wasRunning) await this.singBoxService.start();
     }
+  }
+
+  /**
+   * Runs `sing-box check` on the selected profile's configuration with the installed core;
+   * null when there is nothing to check or it is valid, else the error output.
+   */
+  private async checkActiveProfile(): Promise<string | null> {
+    const profile: Profile | null = this.profileService.selected();
+    if (!profile) return null;
+    let content: string;
+    try {
+      content = await this.profileService.readContent(profile.id);
+    } catch {
+      return null;
+    }
+    if (!content.trim()) return null;
+    return this.coreBinaryService.check(content);
   }
 
   async copyCorePath(): Promise<void> {

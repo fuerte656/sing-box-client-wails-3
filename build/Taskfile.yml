@@ -230,6 +230,33 @@ tasks:
     cmds:
       - bun run dev --port {{.VITE_PORT}} --strictPort
 
+  lint:frontend:
+    summary: Lints the frontend with ESLint
+    deps:
+      - task: install:frontend:deps
+    cmds:
+      - task: frontend:lint:{{.PACKAGE_MANAGER}}
+
+  frontend:lint:npm:
+    dir: frontend
+    cmds:
+      - npm run lint
+
+  frontend:lint:yarn:
+    dir: frontend
+    cmds:
+      - yarn lint
+
+  frontend:lint:pnpm:
+    dir: frontend
+    cmds:
+      - pnpm lint
+
+  frontend:lint:bun:
+    dir: frontend
+    cmds:
+      - bun run lint
+
   update:build-assets:
     summary: Updates the build assets
     dir: build

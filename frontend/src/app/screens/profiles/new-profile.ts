@@ -1,6 +1,6 @@
 import { Location } from '@angular/common';
-import { Component, computed, inject, input, Signal, InputSignal, signal, WritableSignal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, computed, inject, input, Signal, InputSignal, signal, WritableSignal, OnInit } from '@angular/core';
+import { FormField, form } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -24,10 +24,62 @@ import { Dialogs } from '../../shared/dialogs';
 
 type LocalSource = 'create' | 'import';
 
+/**
+ * The wizard's text/number/toggle inputs, as one signal-form model. Toggles and choice widgets
+ * bound by hand (mat-select, button-toggle groups, the template list) stay plain signals.
+ */
+interface NewProfileModel {
+  name: string;
+  remoteUrl: string;
+  autoUpdate: boolean;
+  autoUpdateInterval: number;
+  hyServer: string;
+  hyPort: number;
+  hyPassword: string;
+  hyUpMbps: string;
+  hyDownMbps: string;
+  hyObfsPassword: string;
+  hyTlsServerName: string;
+  hyRealmEnabled: boolean;
+  hyRealmUrl: string;
+  hyRealmToken: string;
+  hyRealmId: string;
+  hyStunServers: string;
+  hyPortMapping: boolean;
+  snellServer: string;
+  snellPort: number;
+  snellPsk: string;
+}
+
+function emptyModel(): NewProfileModel {
+  return {
+    name: '',
+    remoteUrl: '',
+    autoUpdate: true,
+    autoUpdateInterval: 60,
+    hyServer: '',
+    hyPort: 443,
+    hyPassword: '',
+    hyUpMbps: '',
+    hyDownMbps: '',
+    hyObfsPassword: '',
+    hyTlsServerName: '',
+    hyRealmEnabled: false,
+    hyRealmUrl: '',
+    hyRealmToken: '',
+    hyRealmId: '',
+    hyStunServers: '',
+    hyPortMapping: false,
+    snellServer: '',
+    snellPort: 6000,
+    snellPsk: '',
+  };
+}
+
 @Component({
   selector: 'app-new-profile',
   imports: [
-    FormsModule,
+    FormField,
     MatButtonModule,
     MatButtonToggleModule,
     MatFormFieldModule,
@@ -41,25 +93,36 @@ type LocalSource = 'create' | 'import';
   templateUrl: './new-profile.html',
   styleUrl: './profile-form.scss',
 })
-export class NewProfile {
+export class NewProfile implements OnInit {
   private readonly profileService: ProfileService = inject(ProfileService);
   private readonly dialogs: Dialogs = inject(Dialogs);
   private readonly router: Router = inject(Router);
   private readonly location: Location = inject(Location);
 
-  /** Optional query parameters, used by "Import link from clipboard". */
+  /**
+   * Optional query parameters, used by "Import link from clipboard". The aliases differ from the
+   * property names because "type", "url" and "name" are already members of this component.
+   */
+  /* eslint-disable @angular-eslint/no-input-rename -- route query parameters keep their URL names */
   readonly typeParam: InputSignal<string | undefined> = input<string | undefined>(undefined, { alias: 'type' });
   readonly urlParam: InputSignal<string | undefined> = input<string | undefined>(undefined, { alias: 'url' });
   readonly nameParam: InputSignal<string | undefined> = input<string | undefined>(undefined, { alias: 'name' });
+  /* eslint-enable @angular-eslint/no-input-rename */
 
   readonly minInterval: number = MIN_AUTO_UPDATE_INTERVAL;
-  readonly name: WritableSignal<string> = signal('');
+  private readonly model = signal<NewProfileModel>(emptyModel());
+  readonly form = form(this.model);
+  /** Patch one model field (route parameters and the file browser fill these in). */
+  private set<K extends keyof NewProfileModel>(key: K, value: NewProfileModel[K]): void {
+    this.model.update((m) => ({ ...m, [key]: value }));
+  }
+  readonly name: Signal<string> = computed(() => this.model().name);
   readonly type: WritableSignal<ProfileType> = signal<ProfileType>('local');
   readonly source: WritableSignal<LocalSource> = signal<LocalSource>('create');
   readonly importPath: WritableSignal<string> = signal('');
-  readonly remoteUrl: WritableSignal<string> = signal('');
-  readonly autoUpdate: WritableSignal<boolean> = signal(true);
-  readonly autoUpdateInterval: WritableSignal<number> = signal(60);
+  readonly remoteUrl: Signal<string> = computed(() => this.model().remoteUrl);
+  readonly autoUpdate: Signal<boolean> = computed(() => this.model().autoUpdate);
+  readonly autoUpdateInterval: Signal<number> = computed(() => this.model().autoUpdateInterval);
   readonly creating: WritableSignal<boolean> = signal(false);
 
   /** Configuration template for new local profiles. */
@@ -67,30 +130,30 @@ export class NewProfile {
   readonly template: WritableSignal<TemplateKind> = signal<TemplateKind>('blank');
 
   // Hysteria2 template wizard (only the required fields; everything else stays optional).
-  readonly hyServer: WritableSignal<string> = signal('');
-  readonly hyPort: WritableSignal<number> = signal(443);
-  readonly hyPassword: WritableSignal<string> = signal('');
-  readonly hyUpMbps: WritableSignal<string> = signal('');
-  readonly hyDownMbps: WritableSignal<string> = signal('');
+  readonly hyServer: Signal<string> = computed(() => this.model().hyServer);
+  readonly hyPort: Signal<number> = computed(() => this.model().hyPort);
+  readonly hyPassword: Signal<string> = computed(() => this.model().hyPassword);
+  readonly hyUpMbps: Signal<string> = computed(() => this.model().hyUpMbps);
+  readonly hyDownMbps: Signal<string> = computed(() => this.model().hyDownMbps);
   readonly hyBbrProfile: WritableSignal<'standard' | 'conservative' | 'aggressive'> = signal('standard');
   readonly hyObfs: WritableSignal<'none' | 'salamander' | 'gecko'> = signal('none');
-  readonly hyObfsPassword: WritableSignal<string> = signal('');
-  readonly hyTlsServerName: WritableSignal<string> = signal('');
+  readonly hyObfsPassword: Signal<string> = computed(() => this.model().hyObfsPassword);
+  readonly hyTlsServerName: Signal<string> = computed(() => this.model().hyTlsServerName);
   readonly hyUtls: WritableSignal<string> = signal('');
   readonly fingerprints: string[] = UTLS_FINGERPRINTS;
   // NAT traversal (realm).
-  readonly hyRealmEnabled: WritableSignal<boolean> = signal(false);
-  readonly hyRealmUrl: WritableSignal<string> = signal('');
-  readonly hyRealmToken: WritableSignal<string> = signal('');
-  readonly hyRealmId: WritableSignal<string> = signal('');
-  readonly hyStunServers: WritableSignal<string> = signal('');
+  readonly hyRealmEnabled: Signal<boolean> = computed(() => this.model().hyRealmEnabled);
+  readonly hyRealmUrl: Signal<string> = computed(() => this.model().hyRealmUrl);
+  readonly hyRealmToken: Signal<string> = computed(() => this.model().hyRealmToken);
+  readonly hyRealmId: Signal<string> = computed(() => this.model().hyRealmId);
+  readonly hyStunServers: Signal<string> = computed(() => this.model().hyStunServers);
   readonly hyIpVersion: WritableSignal<'dual' | 'ipv4' | 'ipv6'> = signal('dual');
-  readonly hyPortMapping: WritableSignal<boolean> = signal(false);
+  readonly hyPortMapping: Signal<boolean> = computed(() => this.model().hyPortMapping);
 
   // Snell template.
-  readonly snellServer: WritableSignal<string> = signal('');
-  readonly snellPort: WritableSignal<number> = signal(6000);
-  readonly snellPsk: WritableSignal<string> = signal('');
+  readonly snellServer: Signal<string> = computed(() => this.model().snellServer);
+  readonly snellPort: Signal<number> = computed(() => this.model().snellPort);
+  readonly snellPsk: Signal<string> = computed(() => this.model().snellPsk);
 
   readonly valid: Signal<boolean> = computed(() => {
     if (!this.name().trim()) return false;
@@ -102,8 +165,8 @@ export class NewProfile {
 
   ngOnInit(): void {
     if (this.typeParam() === 'remote') this.type.set('remote');
-    if (this.urlParam()) this.remoteUrl.set(this.urlParam()!);
-    if (this.nameParam()) this.name.set(this.nameParam()!);
+    if (this.urlParam()) this.set('remoteUrl', this.urlParam()!);
+    if (this.nameParam()) this.set('name', this.nameParam()!);
   }
 
   async browse(): Promise<void> {
@@ -113,7 +176,7 @@ export class NewProfile {
     if (!file) return;
     this.importPath.set(file);
     if (!this.name().trim()) {
-      this.name.set(file.replace(/\\/g, '/').split('/').pop()!.replace(/\.jsonc?$/i, ''));
+      this.set('name', file.replace(/\\/g, '/').split('/').pop()!.replace(/\.jsonc?$/i, ''));
     }
   }
 

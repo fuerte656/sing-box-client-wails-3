@@ -8,11 +8,11 @@
     <mat-progress-bar mode="indeterminate" />
   }
 
-  <form class="form" (ngSubmit)="create()">
+  <form class="form" (submit)="$event.preventDefault(); create()">
     <h2 class="section-title">Basic information</h2>
     <mat-form-field appearance="outline">
       <mat-label>Name</mat-label>
-      <input matInput name="name" required [ngModel]="name()" (ngModelChange)="name.set($event)" />
+      <input matInput [formField]="form.name" />
     </mat-form-field>
 
     <div class="field-label">Type</div>
@@ -51,26 +51,26 @@
           <div class="wizard">
             <mat-form-field appearance="outline">
               <mat-label>Server</mat-label>
-              <input matInput name="hy-server" required [ngModel]="hyServer()" (ngModelChange)="hyServer.set($event)" />
+              <input matInput [formField]="form.hyServer" />
             </mat-form-field>
             <div class="pair">
               <mat-form-field appearance="outline">
                 <mat-label>Port</mat-label>
-                <input matInput name="hy-port" type="number" [ngModel]="hyPort()" (ngModelChange)="hyPort.set(+$event)" />
+                <input matInput type="number" [formField]="form.hyPort" />
               </mat-form-field>
               <mat-form-field appearance="outline" class="grow">
                 <mat-label>Password</mat-label>
-                <input matInput name="hy-password" required [type]="'password'" [ngModel]="hyPassword()" (ngModelChange)="hyPassword.set($event)" />
+                <input matInput[type]="'password'" [formField]="form.hyPassword" />
               </mat-form-field>
             </div>
             <div class="pair">
               <mat-form-field appearance="outline">
                 <mat-label>Up Mbps (brutal)</mat-label>
-                <input matInput name="hy-up" type="number" [ngModel]="hyUpMbps()" (ngModelChange)="hyUpMbps.set($event)" />
+                <input matInput type="number" [formField]="form.hyUpMbps" />
               </mat-form-field>
               <mat-form-field appearance="outline">
                 <mat-label>Down Mbps (brutal)</mat-label>
-                <input matInput name="hy-down" type="number" [ngModel]="hyDownMbps()" (ngModelChange)="hyDownMbps.set($event)" />
+                <input matInput type="number" [formField]="form.hyDownMbps" />
               </mat-form-field>
               @if (hyUpMbps() && hyDownMbps()) {
                 <mat-form-field appearance="outline">
@@ -95,14 +95,14 @@
               @if (hyObfs() !== 'none') {
                 <mat-form-field appearance="outline" class="grow">
                   <mat-label>Obfs password</mat-label>
-                  <input matInput name="hy-obfs-password" [ngModel]="hyObfsPassword()" (ngModelChange)="hyObfsPassword.set($event)" />
+                  <input matInput [formField]="form.hyObfsPassword" />
                 </mat-form-field>
               }
             </div>
             <div class="pair">
               <mat-form-field appearance="outline" class="grow">
                 <mat-label>TLS server name</mat-label>
-                <input matInput name="hy-tls-name" [ngModel]="hyTlsServerName()" (ngModelChange)="hyTlsServerName.set($event)" />
+                <input matInput [formField]="form.hyTlsServerName" />
               </mat-form-field>
               <mat-form-field appearance="outline">
                 <mat-label>TLS fingerprint</mat-label>
@@ -115,29 +115,29 @@
               </mat-form-field>
             </div>
 
-            <mat-slide-toggle name="hy-realm" [ngModel]="hyRealmEnabled()" (ngModelChange)="hyRealmEnabled.set($event)">
+            <mat-slide-toggle [formField]="form.hyRealmEnabled">
               NAT traversal (realm)
             </mat-slide-toggle>
             @if (hyRealmEnabled()) {
               <div class="wizard realm">
                 <mat-form-field appearance="outline">
                   <mat-label>Realm server URL</mat-label>
-                  <input matInput name="hy-realm-url" placeholder="https://realm.example.com" [ngModel]="hyRealmUrl()" (ngModelChange)="hyRealmUrl.set($event)" />
+                  <input matInput placeholder="https://realm.example.com" [formField]="form.hyRealmUrl" />
                 </mat-form-field>
                 <div class="pair">
                   <mat-form-field appearance="outline" class="grow">
                     <mat-label>Realm ID</mat-label>
-                    <input matInput name="hy-realm-id" [ngModel]="hyRealmId()" (ngModelChange)="hyRealmId.set($event)" />
+                    <input matInput [formField]="form.hyRealmId" />
                   </mat-form-field>
                   <mat-form-field appearance="outline">
                     <mat-label>Token</mat-label>
-                    <input matInput name="hy-realm-token" [ngModel]="hyRealmToken()" (ngModelChange)="hyRealmToken.set($event)" />
+                    <input matInput [formField]="form.hyRealmToken" />
                   </mat-form-field>
                 </div>
                 <div class="pair">
                   <mat-form-field appearance="outline" class="grow">
                     <mat-label>STUN servers (comma separated)</mat-label>
-                    <input matInput name="hy-stun" placeholder="stun.voipgate.com:3478" [ngModel]="hyStunServers()" (ngModelChange)="hyStunServers.set($event)" />
+                    <input matInput placeholder="stun.voipgate.com:3478" [formField]="form.hyStunServers" />
                   </mat-form-field>
                   <mat-form-field appearance="outline">
                     <mat-label>IP version</mat-label>
@@ -148,7 +148,7 @@
                     </mat-select>
                   </mat-form-field>
                 </div>
-                <mat-slide-toggle name="hy-port-mapping" [ngModel]="hyPortMapping()" (ngModelChange)="hyPortMapping.set($event)">
+                <mat-slide-toggle [formField]="form.hyPortMapping">
                   Request port mapping on the NAT
                 </mat-slide-toggle>
               </div>
@@ -160,16 +160,16 @@
             <div class="pair">
               <mat-form-field appearance="outline" class="grow">
                 <mat-label>Server</mat-label>
-                <input matInput name="snell-server" required [ngModel]="snellServer()" (ngModelChange)="snellServer.set($event)" />
+                <input matInput [formField]="form.snellServer" />
               </mat-form-field>
               <mat-form-field appearance="outline">
                 <mat-label>Port</mat-label>
-                <input matInput name="snell-port" type="number" [ngModel]="snellPort()" (ngModelChange)="snellPort.set(+$event)" />
+                <input matInput type="number" [formField]="form.snellPort" />
               </mat-form-field>
             </div>
             <mat-form-field appearance="outline">
               <mat-label>PSK</mat-label>
-              <input matInput name="snell-psk" [ngModel]="snellPsk()" (ngModelChange)="snellPsk.set($event)" />
+              <input matInput [formField]="form.snellPsk" />
               <mat-hint>Optional; leave empty to run without a pre-shared key.</mat-hint>
             </mat-form-field>
           </div>
@@ -181,15 +181,12 @@
         <mat-label>URL</mat-label>
         <input
           matInput
-          name="url"
           type="url"
-          required
           placeholder="https://"
-          [ngModel]="remoteUrl()"
-          (ngModelChange)="remoteUrl.set($event)"
+          [formField]="form.remoteUrl"
         />
       </mat-form-field>
-      <mat-slide-toggle name="autoUpdate" [ngModel]="autoUpdate()" (ngModelChange)="autoUpdate.set($event)">
+      <mat-slide-toggle [formField]="form.autoUpdate">
         Auto update
       </mat-slide-toggle>
       @if (autoUpdate()) {
@@ -197,11 +194,8 @@
           <mat-label>Auto update interval (minutes)</mat-label>
           <input
             matInput
-            name="interval"
             type="number"
-            [min]="minInterval"
-            [ngModel]="autoUpdateInterval()"
-            (ngModelChange)="autoUpdateInterval.set(+$event)"
+            [formField]="form.autoUpdateInterval"
           />
           <mat-hint>Minimum {{ minInterval }} minutes</mat-hint>
         </mat-form-field>

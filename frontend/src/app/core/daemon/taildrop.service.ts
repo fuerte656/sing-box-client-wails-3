@@ -84,7 +84,7 @@ export class TaildropService {
       () => {
         const endpoints: TailscaleEndpointStatus[] = this.daemonService.tailscale();
         untracked(() => {
-          const present: Set<string> = new Set(endpoints.map((e) => e.endpointTag));
+          const present = new Set<string>(endpoints.map((e) => e.endpointTag));
           for (const tag of [...this.counts.keys()]) {
             if (!present.has(tag)) {
               this.known.delete(tag);
@@ -163,7 +163,8 @@ export class TaildropService {
     watcher.abort();
     this.receivingWatchers.delete(endpointTag);
     this.receivingByEndpoint.update((all) => {
-      const { [endpointTag]: _, ...rest }: Record<string, TaildropReceivingFile[]> = all;
+      const rest: Record<string, TaildropReceivingFile[]> = { ...all };
+      delete rest[endpointTag];
       return rest;
     });
   }

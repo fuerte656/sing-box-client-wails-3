@@ -2,9 +2,9 @@ import { Diagnostic } from '@codemirror/lint';
 import { PathSegment, ScannedProperty, scanJson } from './json-path';
 
 /**
- * Static lint for fields sing-box 1.16 removes or reworks (see the 1.15/1.16 upgrade notes):
- * each rule fires on a property key, optionally only inside a matching container (e.g. the
- * Hysteria v1 tuning fields only apply to `type: hysteria` outbounds). Complements the
+ * Static lint for fields sing-box 1.14.10 removed and 1.15/1.16 removes or reworks (see the
+ * upgrade notes): each rule fires on a property key, optionally only inside a matching container
+ * (e.g. the Hysteria v1 tuning fields only apply to `type: hysteria` outbounds). Complements the
  * runtime GetDeprecatedWarnings RPC, which the Log screen shows for the running config.
  */
 interface Rule {
@@ -30,10 +30,14 @@ const RULES: Rule[] = [
   {
     key: 'ip_cidr',
     message: 'Removed in sing-box 1.16: match IP rules through rule-sets (match_response) instead.',
+    // Only route rules: rule-sets (inline or remote) are the replacement and keep their rules,
+    // and an inline rule-set's rules sit under route.rule_set.
+    when: (path) => path[0] === 'route' && !path.includes('rule_set'),
   },
   {
     key: 'ip_is_private',
     message: 'Removed in sing-box 1.16: match private-IP rules through rule-sets (match_response) instead.',
+    when: (path) => path[0] === 'route' && !path.includes('rule_set'),
   },
   {
     key: 'strategy',
@@ -63,6 +67,14 @@ const RULES: Rule[] = [
     message: 'Removed in sing-box 1.16: declare ACME under the top-level certificate instead of inline TLS.',
     when: (path) => path.includes('tls'),
   },
+  // Services sing-box 1.14.10 removed; flagged on the `type` key of their services[] entries.
+  ...['ccm', 'ocm'].map(
+    (service): Rule => ({
+      key: 'type',
+      message: `Removed in sing-box 1.14.10: the ${service} service is gone; use ADE instead.`,
+      when: (path, containerType) => containerType === service && path[0] === 'services',
+    }),
+  ),
 ];
 
 /** Deprecation warnings for a (possibly incomplete, commented) configuration. */

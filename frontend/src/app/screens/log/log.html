@@ -33,15 +33,21 @@
 
   <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
     <mat-icon matPrefix>search</mat-icon>
-    <input matInput placeholder="Search logs" [ngModel]="query()" (ngModelChange)="query.set($event)" />
+    <input matInput placeholder="Search logs" [formField]="queryForm.query" />
     @if (query()) {
-      <button matSuffix mat-icon-button (click)="query.set('')"><mat-icon>close</mat-icon></button>
+      <button matSuffix mat-icon-button (click)="queryForm.query().value.set('')"><mat-icon>close</mat-icon></button>
     }
   </mat-form-field>
 
   @if (deprecations().length) {
     <div class="deprecations">
-      <div class="deprecations-header" (click)="deprecationsOpen.set(!deprecationsOpen())">
+      <div
+        class="deprecations-header"
+        role="button"
+        tabindex="0"
+        (click)="deprecationsOpen.set(!deprecationsOpen())"
+        (keydown.enter)="deprecationsOpen.set(!deprecationsOpen())"
+      >
         <mat-icon>warning</mat-icon>
         <span>
           {{ deprecations().length }} deprecated field{{ deprecations().length > 1 ? 's' : '' }} in the running
@@ -64,7 +70,7 @@
                 <span class="muted"> (scheduled: {{ w.scheduledVersion }})</span>
               }
               @if (w.migrationLink) {
-                <a (click)="openMigrationLink(w.migrationLink!)">migration guide</a>
+                <a role="link" tabindex="0" (click)="openMigrationLink(w.migrationLink!)" (keydown.enter)="openMigrationLink(w.migrationLink!)">migration guide</a>
               }
             </li>
           }

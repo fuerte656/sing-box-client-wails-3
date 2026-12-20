@@ -1,7 +1,7 @@
 import { Location } from '@angular/common';
 import { Component, computed, inject, signal, DestroyRef, Signal, WritableSignal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
+import { FormField, form } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -21,6 +21,15 @@ interface OutboundOption {
   type: string;
 }
 
+/** The two test panels' inputs, as one signal-form model. */
+interface TestModel {
+  configUrl: string;
+  maxRuntime: number;
+  serial: boolean;
+  http3: boolean;
+  stunServer: string;
+}
+
 const QUALITY_PHASES: string[] = ['Waiting', 'Measuring download', 'Measuring upload', 'Done'];
 const STUN_PHASES: string[] = ['Binding request', 'NAT mapping', 'NAT filtering', 'Done'];
 const NAT_LABELS: string[] = ['Unknown', 'Unknown', 'Endpoint independent', 'Address dependent', 'Address and port dependent'];
@@ -33,7 +42,7 @@ const DEFAULT_STUN_SERVER: string = 'stun.voipgate.com:3478';
 @Component({
   selector: 'app-network-tests',
   imports: [
-    FormsModule,
+    FormField,
     MatButtonModule,
     MatFormFieldModule,
     MatIconModule,
@@ -66,17 +75,17 @@ const DEFAULT_STUN_SERVER: string = 'stun.voipgate.com:3478';
           <div class="row">
             <mat-form-field appearance="outline" subscriptSizing="dynamic" class="grow">
               <mat-label>Config URL</mat-label>
-              <input matInput [ngModel]="configUrl()" (ngModelChange)="configUrl.set($event)"
+              <input matInput [formField]="testForm.configUrl"
                 placeholder="https://mensura.cdn-apple.com/api/v1/gm/config" />
             </mat-form-field>
             <mat-form-field appearance="outline" subscriptSizing="dynamic" class="runtime">
               <mat-label>Max runtime (s)</mat-label>
-              <input matInput type="number" min="5" max="120" [ngModel]="maxRuntime()" (ngModelChange)="maxRuntime.set($event)" />
+              <input matInput type="number" [formField]="testForm.maxRuntime" />
             </mat-form-field>
           </div>
           <div class="row">
-            <mat-slide-toggle [ngModel]="serial()" (ngModelChange)="serial.set($event)">Serial tests</mat-slide-toggle>
-            <mat-slide-toggle [ngModel]="http3()" (ngModelChange)="http3.set($event)">Allow HTTP/3</mat-slide-toggle>
+            <mat-slide-toggle [formField]="testForm.serial">Serial tests</mat-slide-toggle>
+            <mat-slide-toggle [formField]="testForm.http3">Allow HTTP/3</mat-slide-toggle>
             <span class="spacer"></span>
             @if (qualityRunning()) {
               <button mat-stroked-button (click)="stopQuality()">
@@ -125,7 +134,7 @@ const DEFAULT_STUN_SERVER: string = 'stun.voipgate.com:3478';
           <div class="row">
             <mat-form-field appearance="outline" subscriptSizing="dynamic" class="grow">
               <mat-label>STUN server</mat-label>
-              <input matInput [ngModel]="stunServer()" (ngModelChange)="stunServer.set($event)" [placeholder]="defaultStunServer" />
+              <input matInput [formField]="testForm.stunServer" [placeholder]="defaultStunServer" />
             </mat-form-field>
             @if (stunRunning()) {
               <button mat-stroked-button (click)="stopStun()">
@@ -230,11 +239,13 @@ export class NetworkTests {
   readonly defaultStunServer: string = DEFAULT_STUN_SERVER;
 
   readonly outboundTag: WritableSignal<string> = signal('');
-  readonly configUrl: WritableSignal<string> = signal('');
-  readonly maxRuntime: WritableSignal<number> = signal(20);
-  readonly serial: WritableSignal<boolean> = signal(false);
-  readonly http3: WritableSignal<boolean> = signal(false);
-  readonly stunServer: WritableSignal<string> = signal('');
+  private readonly testModel = signal<TestModel>({ configUrl: '', maxRuntime: 20, serial: false, http3: false, stunServer: '' });
+  readonly testForm = form(this.testModel);
+  readonly configUrl: Signal<string> = computed(() => this.testModel().configUrl);
+  readonly maxRuntime: Signal<number> = computed(() => this.testModel().maxRuntime);
+  readonly serial: Signal<boolean> = computed(() => this.testModel().serial);
+  readonly http3: Signal<boolean> = computed(() => this.testModel().http3);
+  readonly stunServer: Signal<string> = computed(() => this.testModel().stunServer);
 
   readonly outbounds: WritableSignal<OutboundOption[]> = signal<OutboundOption[]>([]);
 

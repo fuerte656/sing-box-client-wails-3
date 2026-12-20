@@ -64,7 +64,7 @@ export interface OutboundGroup {
 
 const HISTORY_LENGTH: number = 60;
 const MAX_CLOSED_CONNECTIONS: number = 500;
-const GROUP_TYPES: Set<string> = new Set(['Selector', 'URLTest', 'Fallback', 'LoadBalance']);
+const GROUP_TYPES = new Set<string>(['Selector', 'URLTest', 'Fallback', 'LoadBalance']);
 export const DEFAULT_TEST_URL: string = 'https://www.gstatic.com/generate_204';
 
 /** Client for sing-box's Clash-compatible API (experimental.clash_api). */

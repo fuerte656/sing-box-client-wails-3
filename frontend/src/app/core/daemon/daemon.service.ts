@@ -240,11 +240,3 @@ export class DaemonService {
     }
   }
 }
-
-/** Strips the log prefix ("FATAL[0000] ") the CLI puts in front of errors. */
-function cleanCliError(text: string): string {
-  return text
-    .replace(/\x1b\[[0-9;]*m/g, '')
-    .replace(/^(FATAL|ERROR)\[\d+\]\s*/gm, '')
-    .trim();
-}

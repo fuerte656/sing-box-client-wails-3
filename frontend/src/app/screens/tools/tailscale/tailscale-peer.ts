@@ -1,6 +1,6 @@
 import { Location } from '@angular/common';
 import { Component, DestroyRef, WritableSignal, Signal, InputSignal, computed, inject, input, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { FormField, form } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -32,7 +32,7 @@ interface AddressRow {
 @Component({
   selector: 'app-tailscale-peer',
   imports: [
-    FormsModule,
+    FormField,
     MatButtonModule,
     MatFormFieldModule,
     MatIconModule,
@@ -101,7 +101,9 @@ export class TailscalePeerScreen {
   readonly hasFinished: Signal<boolean> = computed(() => this.transfers().some((t) => t.state !== 'sending'));
 
   // SSH
-  readonly sshUser: WritableSignal<string> = signal('');
+  private readonly sshModel = signal({ sshUser: '' });
+  readonly sshForm = form(this.sshModel);
+  readonly sshUser: Signal<string> = computed(() => this.sshModel().sshUser);
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.pingAbort?.abort());

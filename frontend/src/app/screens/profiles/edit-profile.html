@@ -9,11 +9,11 @@
   }
 
   @if (profile(); as p) {
-    <form class="form" (ngSubmit)="save()">
+    <form class="form" (submit)="$event.preventDefault(); save()">
       <h2 class="section-title">Basic information</h2>
       <mat-form-field appearance="outline">
         <mat-label>Name</mat-label>
-        <input matInput name="name" required [ngModel]="name()" (ngModelChange)="name.set($event)" />
+        <input matInput [formField]="form.name" />
       </mat-form-field>
       <div class="muted">Type: {{ p.type === 'remote' ? 'Remote' : 'Local' }}</div>
 
@@ -31,14 +31,11 @@
           <mat-label>URL</mat-label>
           <input
             matInput
-            name="url"
-            type="url"
-            required
-            [ngModel]="remoteUrl()"
-            (ngModelChange)="remoteUrl.set($event)"
+           type="url"
+            [formField]="form.remoteUrl"
           />
         </mat-form-field>
-        <mat-slide-toggle name="autoUpdate" [ngModel]="autoUpdate()" (ngModelChange)="autoUpdate.set($event)">
+        <mat-slide-toggle [formField]="form.autoUpdate">
           Auto update
         </mat-slide-toggle>
         @if (autoUpdate()) {
@@ -46,11 +43,8 @@
             <mat-label>Auto update interval (minutes)</mat-label>
             <input
               matInput
-              name="interval"
               type="number"
-              [min]="minInterval"
-              [ngModel]="autoUpdateInterval()"
-              (ngModelChange)="autoUpdateInterval.set(+$event)"
+              [formField]="form.autoUpdateInterval"
             />
             <mat-hint>Minimum {{ minInterval }} minutes</mat-hint>
           </mat-form-field>

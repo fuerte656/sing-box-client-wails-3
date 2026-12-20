@@ -17,7 +17,7 @@
         PackageDisplayName="sing-box client"
         PublisherName="CN=sing-box-client"
         PublisherDisplayName="sing-box-client"
-        Version="0.1.0.0"
+        Version="0.2.0.0"
         PackageDescription="sing-box client for Desktop">
         <Capabilities>
             <Capability Name="runFullTrust" />

@@ -47,6 +47,11 @@ tasks:
     cmds:
       - wails3 dev -config ./build/config.yml -port {{.VITE_PORT}}
 
+  lint:
+    summary: Lints the frontend (ESLint)
+    cmds:
+      - task: common:lint:frontend
+
   install:msix:tools:
     summary: Installs tools required for Windows MSIX packaging
     cmds:
