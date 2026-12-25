@@ -1,6 +1,8 @@
 import { Injector, Service, Signal, WritableSignal, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { Dialogs } from '../../shared/dialogs';
+import { FilesBackend } from '../host/backend';
+import { hasBackend } from '../host/host-info';
 import { NativeService } from '../native.service';
 import { PlatformService } from '../platform/platform.service';
 import { SettingsService } from '../settings.service';
@@ -127,6 +129,10 @@ export class TaildropService {
   /** Folder received files go to: the configured one, else the OS Downloads folder. */
   async folder(): Promise<string> {
     const configured: string = this.settingsService.get('taildropFolder');
+    // The configured folder was chosen in a dialog in an earlier run; re-register it with the
+    // backend (which only allows its own folders and locations chosen in this run) so auto-save
+    // keeps working after a restart. Awaited, so the first write after boot is not raced.
+    if (configured && hasBackend()) await FilesBackend.Approve(configured).catch(() => undefined);
     return (configured || (await this.nativeService.downloadsDir())).replace(/\\/g, '/').replace(/\/$/, '');
   }
 

@@ -1,5 +1,7 @@
 # sing-box client (Wails 3)
 
+<img src="build/appicon.png" width="96" alt="sing-box client icon" />
+
 A desktop client for [sing-box](https://github.com/SagerNet/sing-box), modelled on SFA
 (sing-box for Android). Port of the Neutralino client to [Wails 3](https://v3.wails.io): the
 Angular UI is unchanged in spirit, while everything native is done by a Go backend.
@@ -16,6 +18,7 @@ internal/
   desktop/                  per-OS: file manager, browser, terminal, TUN privileges, webview version
   download/                 HTTP downloads (core releases, remote profiles)
   instance/                 instance/instance.json (app + sing-box PIDs) and instance/events.log
+                            (each entry tagged with the app version, for bug reports)
   procs/                    per-OS process helpers: alive, image name, interrupt, kill, wait
   services/                 Go services the frontend calls through the generated bindings
   watchdog/                 windowless copy that stops sing-box if the app dies without doing so
@@ -41,6 +44,33 @@ wails3 build    # production build into bin/
 wails3 package  # installers (NSIS/MSIX on Windows, AppImage/deb/rpm on Linux, .app/.dmg on macOS)
 ```
 
+On macOS there is also a `make` task runner (Makefile) that builds everything into `bin/`
+with one command, or a single phase by name:
+
+```
+make            # bindings → frontend → Go binary → codesigned .app → .dmg
+make bindings   # regenerate the Wails TypeScript bindings from the Go services
+make frontend   # Angular production build
+make go         # the Go binary only
+make app        # the .app bundle
+make dmg        # the .dmg
+make help       # the list above
+```
+
+The app version is declared in seven files (Go, npm, the Wails config, both macOS plists,
+the Windows resource info and the Linux package spec). Set it in all of them with one
+command, which also verifies the result:
+
+```
+./scripts/set-version.sh 0.3.0    # or: make set-version V=0.3.0
+                                  # or: wails3 task version:set V=0.3.0
+```
+
+The same tasks also run through the Wails CLI's built-in go-task-compatible runner, without
+installing anything: `wails3 task -list` shows them and `wails3 task mac:local` builds the
+macOS .app + .dmg (`-f` forces a rebuild, `-dry` prints the plan). Add `wails3 task
+darwin:sign` for Developer ID signing once `wails3 setup signing` has configured an identity.
+
 After changing a Go service's methods, regenerate the bindings with `wails3 generate bindings -ts`
 (the build does it too).
 
@@ -54,3 +84,8 @@ Set `SBC_WEBVIEW_DEBUG_PORT=9222` to open WebView2's DevTools protocol in a rele
   copy (UAC), which waits for the current one to quit and takes over. The elevated copy keeps its
   WebView2 data in a separate folder.
 - Linux grants sing-box the TUN capabilities with `setcap` (pkexec); macOS relaunches as root.
+- The backend's file service only reads and writes the app's data folder, the Downloads folder
+  and locations the user picked in a file dialog (registered with it through `Approve`), so a
+  script running in the webview cannot reach the rest of the filesystem through it.
+- Core updates are verified against the release asset's SHA-256 (GitHub's releases API reports
+  it per asset) before the binary is replaced; the previous binary is kept for a rollback.

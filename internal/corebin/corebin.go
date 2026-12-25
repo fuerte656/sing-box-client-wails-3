@@ -5,7 +5,6 @@ package corebin
 import (
 	"archive/tar"
 	"archive/zip"
-	"bytes"
 	"compress/gzip"
 	"context"
 	"errors"
@@ -17,6 +16,7 @@ import (
 	"regexp"
 	"runtime"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/fuerte656/sing-box-client-wails-3/internal/appdata"
@@ -49,19 +49,46 @@ func Binary() (string, error) {
 }
 
 // Version of the installed binary, e.g. "1.14.4"; empty when it is missing or does not run.
+// The result is cached per binary and its mtime/size: the frontend refreshes it on every start,
+// and running the binary for the string each time is needless work.
 func Version() string {
 	binary, err := Binary()
 	if err != nil {
 		return ""
 	}
-	if _, err := os.Stat(binary); err != nil {
+	info, err := os.Stat(binary)
+	if err != nil {
 		return ""
 	}
-	out, _ := run(10*time.Second, binary, "version")
-	if m := versionPattern.FindStringSubmatch(out); m != nil {
-		return m[1]
+	versionMu.Lock()
+	if versionCache.path == binary && versionCache.modTime.Equal(info.ModTime()) && versionCache.size == info.Size() {
+		cached := versionCache.version
+		versionMu.Unlock()
+		return cached
 	}
-	return ""
+	versionMu.Unlock()
+	out, _ := run(10*time.Second, binary, "version")
+	version := ""
+	if m := versionPattern.FindStringSubmatch(out); m != nil {
+		version = m[1]
+	}
+	versionMu.Lock()
+	versionCache = cachedVersion{path: binary, modTime: info.ModTime(), size: info.Size(), version: version}
+	versionMu.Unlock()
+	return version
+}
+
+var (
+	versionMu    sync.Mutex
+	versionCache cachedVersion
+)
+
+// cachedVersion is the last Version() result and what it was measured from.
+type cachedVersion struct {
+	path    string
+	modTime time.Time
+	size    int64
+	version string
 }
 
 // Check runs `sing-box check` on a configuration: empty when it is valid, else the error output.
@@ -80,12 +107,18 @@ func Check(content string) (string, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", err
 	}
-	file := filepath.Join(dir, "check.json")
-	if err := os.WriteFile(file, []byte(content), 0o644); err != nil {
+	// A fresh name per check, so two checks do not overwrite each other's configuration.
+	file, err := os.CreateTemp(dir, "check-*.json")
+	if err != nil {
 		return "", err
 	}
-	defer os.Remove(file)
-	out, err := run(30*time.Second, binary, "check", "-c", file, "-D", dir, "--disable-color")
+	name := file.Name()
+	file.Close()
+	defer os.Remove(name)
+	if err := os.WriteFile(name, []byte(content), 0o644); err != nil {
+		return "", err
+	}
+	out, err := run(30*time.Second, binary, "check", "-c", name, "-D", dir, "--disable-color")
 	if err == nil {
 		return "", nil
 	}
@@ -135,24 +168,38 @@ func ReleaseAssetName(version string) string {
 type Stage func(stage string)
 
 // Install downloads a release archive and replaces the files in <data>/core with its contents.
-// sing-box must not be running, as Windows keeps a running binary locked. The current binary is
-// renamed to <name>.old first, so RestorePrevious can undo a failed update.
-func Install(ctx context.Context, url string, userAgent string, stage Stage) error {
+// sing-box must not be running, as Windows keeps a running binary locked. expectedSHA256 (bare
+// hex or "sha256:...", as GitHub's releases API reports it) is verified against the download
+// before anything is touched; an empty value skips the check. The current binary is renamed to
+// <name>.old first, so RestorePrevious can undo a failed update. The archive is downloaded to
+// disk and unpacked into a staging folder, so nothing large is held in memory and a failure
+// before "installing" leaves the current install untouched.
+func Install(ctx context.Context, url string, userAgent string, expectedSHA256 string, stage Stage) error {
 	coreDir, err := Dir()
 	if err != nil {
 		return err
 	}
-	stage("downloading")
-	archive, err := download.Bytes(ctx, url, userAgent)
+	archive, err := os.CreateTemp(coreDir, "sing-box-archive-*")
 	if err != nil {
+		return err
+	}
+	archivePath := archive.Name()
+	archive.Close()
+	defer os.Remove(archivePath)
+	stage("downloading")
+	if _, err := download.ToFileChecked(ctx, url, userAgent, archivePath, expectedSHA256); err != nil {
 		return err
 	}
 	stage("extracting")
-	files, err := extract(archive, strings.HasSuffix(strings.ToLower(url), ".zip"))
+	staging, err := os.MkdirTemp(coreDir, "staging-*")
 	if err != nil {
 		return err
 	}
-	if _, ok := files[core.BinaryName()]; !ok {
+	defer os.RemoveAll(staging)
+	if err := extractTo(archivePath, strings.HasSuffix(strings.ToLower(url), ".zip"), staging); err != nil {
+		return err
+	}
+	if _, err := os.Stat(filepath.Join(staging, core.BinaryName())); err != nil {
 		return fmt.Errorf("archive does not contain %s", core.BinaryName())
 	}
 	stage("installing")
@@ -161,11 +208,15 @@ func Install(ctx context.Context, url string, userAgent string, stage Stage) err
 	if err := backup(); err != nil {
 		return err
 	}
-	for name, data := range files {
-		target := filepath.Join(coreDir, name)
-		// Write next to the target and rename over it, so a failed write leaves the old file.
+	entries, err := os.ReadDir(staging)
+	if err != nil {
+		return err
+	}
+	for _, entry := range entries {
+		target := filepath.Join(coreDir, entry.Name())
+		// Move next to the target and rename over it, so a failed rename leaves the old file.
 		tmp := target + ".new"
-		if err := os.WriteFile(tmp, data, 0o755); err != nil {
+		if err := os.Rename(filepath.Join(staging, entry.Name()), tmp); err != nil {
 			return err
 		}
 		if err := os.Rename(tmp, target); err != nil {
@@ -206,53 +257,73 @@ func RestorePrevious() (bool, error) {
 	return true, nil
 }
 
-// extract returns the regular files of the archive by base name (releases keep them in one folder).
-func extract(archive []byte, isZip bool) (map[string][]byte, error) {
-	files := map[string][]byte{}
+// extractTo unpacks an archive into dir, keeping its regular files by base name (releases keep
+// them in one folder). Entries are streamed to disk one at a time, not buffered in memory.
+func extractTo(archivePath string, isZip bool, dir string) error {
+	f, err := os.Open(archivePath)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
 	if isZip {
-		zr, err := zip.NewReader(bytes.NewReader(archive), int64(len(archive)))
+		info, err := f.Stat()
 		if err != nil {
-			return nil, err
+			return err
 		}
-		for _, f := range zr.File {
-			if f.FileInfo().IsDir() {
+		zr, err := zip.NewReader(f, info.Size())
+		if err != nil {
+			return err
+		}
+		for _, entry := range zr.File {
+			if entry.FileInfo().IsDir() {
 				continue
 			}
-			rc, err := f.Open()
+			rc, err := entry.Open()
 			if err != nil {
-				return nil, err
+				return err
 			}
-			data, err := io.ReadAll(rc)
+			err = writeEntry(rc, filepath.Join(dir, filepath.Base(entry.Name)))
 			rc.Close()
 			if err != nil {
-				return nil, err
+				return err
 			}
-			files[filepath.Base(f.Name)] = data
 		}
-		return files, nil
+		return nil
 	}
-	gz, err := gzip.NewReader(bytes.NewReader(archive))
+	gz, err := gzip.NewReader(f)
 	if err != nil {
-		return nil, err
+		return err
 	}
+	defer gz.Close()
 	tr := tar.NewReader(gz)
 	for {
 		header, err := tr.Next()
 		if errors.Is(err, io.EOF) {
-			return files, nil
+			return nil
 		}
 		if err != nil {
-			return nil, err
+			return err
 		}
 		if header.Typeflag != tar.TypeReg {
 			continue
 		}
-		data, err := io.ReadAll(tr)
-		if err != nil {
-			return nil, err
+		if err := writeEntry(tr, filepath.Join(dir, filepath.Base(header.Name))); err != nil {
+			return err
 		}
-		files[filepath.Base(header.Name)] = data
 	}
+}
+
+// writeEntry copies one archive entry to path as an executable file.
+func writeEntry(src io.Reader, path string) error {
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o755)
+	if err != nil {
+		return err
+	}
+	if _, err := io.Copy(f, src); err != nil {
+		f.Close()
+		return err
+	}
+	return f.Close()
 }
 
 // run executes a command without a window and returns its combined output.

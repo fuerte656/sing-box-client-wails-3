@@ -17,6 +17,19 @@ includes:
   linux: ./build/linux/Taskfile.yml
 
 tasks:
+  mac:local:
+    summary: "Builds the macOS app on this Mac (arm64): .app + .dmg, ad-hoc signed"
+    # The Developer ID step is separate: `wails3 task darwin:sign` after `wails3 setup signing`.
+    cmds:
+      - task: darwin:package:dmg
+        vars:
+          ARCH: arm64
+
+  version:set:
+    summary: "Sets the app version everywhere it is declared (usage: wails3 task version:set V=0.3.0; go-task also accepts: task version:set -- 0.3.0)"
+    cmds:
+      - ./scripts/set-version.sh "{{.V | default .CLI_ARGS}}"
+
   build:
     summary: Builds the application
     cmds:

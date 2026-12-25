@@ -53,7 +53,7 @@ func main() {
 		Name:        "sing-box client",
 		Description: "sing-box client for Desktop",
 		Services: []application.Service{
-			application.NewService(&services.FilesService{}),
+			application.NewService(services.NewFilesService()),
 			application.NewService(coreService),
 			application.NewService(&services.CoreBinaryService{}),
 			application.NewService(services.NewSystemService(notifier)),
@@ -141,7 +141,8 @@ func claimInstance() {
 	if err != nil {
 		log.Printf("instance lock: %v", err)
 	}
-	instance.LogEvent("app", "started")
+	// The version travels with the log, so a bug report can quote events.log without asking.
+	instance.LogEvent("app", fmt.Sprintf("started (sing-box client v%s)", services.AppVersion))
 	// Only a sing-box whose copy is gone: a live copy (see RunningCopy) still owns its sing-box.
 	if previous != nil && previous.PID != os.Getpid() && previous.CorePID != 0 && !procs.Alive(previous.PID) {
 		if stopped, graceful := core.StopOrphan(previous.CorePID, 5*time.Second); stopped {

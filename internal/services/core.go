@@ -125,10 +125,11 @@ func (CoreBinaryService) ReleaseAssetName(version string) string {
 }
 
 // Install downloads a release asset and installs it; sing-box must be stopped first.
-// The previous binary is kept as a backup that RestorePrevious can put back.
-// Progress is reported as EventCoreInstallStage.
-func (CoreBinaryService) Install(ctx context.Context, downloadURL string) error {
-	return corebin.Install(ctx, downloadURL, "sing-box-client", func(stage string) {
+// sha256 (bare hex or "sha256:...", as GitHub's releases API reports an asset's digest) is
+// verified against the download; empty skips the check. The previous binary is kept as a
+// backup that RestorePrevious can put back. Progress is reported as EventCoreInstallStage.
+func (CoreBinaryService) Install(ctx context.Context, downloadURL string, sha256 string) error {
+	return corebin.Install(ctx, downloadURL, "sing-box-client", sha256, func(stage string) {
 		application.Get().Event.Emit(EventCoreInstallStage, stage)
 	})
 }

@@ -6,10 +6,14 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
+	"strings"
+	"sync"
 
 	"github.com/fuerte656/sing-box-client-wails-3/internal/appdata"
 	"github.com/fuerte656/sing-box-client-wails-3/internal/download"
@@ -33,35 +37,66 @@ type DirEntry struct {
 }
 
 // FilesService is the frontend's file access. Paths may use forward slashes on every OS.
-type FilesService struct{}
+//
+// The app only needs its data folder, the Downloads folder (Taildrop's default target) and the
+// files the user picked through a file dialog. Paths outside the first two are refused unless
+// the frontend registered them with Approve after the user chose them, so a script that ran in
+// the webview cannot read or write the rest of the filesystem through this service.
+type FilesService struct {
+	mu       sync.Mutex
+	approved map[string]bool // cleaned absolute paths (OS form) of user-chosen locations
+}
+
+func NewFilesService() *FilesService {
+	return &FilesService{approved: map[string]bool{}}
+}
+
+// Approve allows the app to read and write path and everything below it for this run. The
+// frontend calls it with the paths a file dialog returned (or a folder setting the user picked).
+func (s *FilesService) Approve(path string) error {
+	root, err := canonicalPath(path)
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.approved[root] = true
+	return nil
+}
 
 // DataDir is the app's data folder, with forward slashes.
-func (FilesService) DataDir() (string, error) {
+func (*FilesService) DataDir() (string, error) {
 	dir, err := appdata.Dir()
 	return filepath.ToSlash(dir), err
 }
 
 // DownloadsDir is the user's Downloads folder, with forward slashes.
-func (FilesService) DownloadsDir() string {
-	home, err := os.UserHomeDir()
+func (*FilesService) DownloadsDir() string {
+	dir, err := downloadsDir()
 	if err != nil {
 		return ""
 	}
-	return filepath.ToSlash(filepath.Join(home, "Downloads"))
+	return filepath.ToSlash(dir)
 }
 
 // NativePath converts a forward-slash path to the OS form (backslashes on Windows).
-func (FilesService) NativePath(path string) string {
+func (*FilesService) NativePath(path string) string {
 	return filepath.FromSlash(path)
 }
 
-func (FilesService) Exists(path string) bool {
+func (s *FilesService) Exists(path string) bool {
+	if !s.allowed(path) {
+		return false
+	}
 	_, err := os.Stat(path)
 	return err == nil
 }
 
-// Stat describes a path; nil when it does not exist.
-func (FilesService) Stat(path string) *FileStat {
+// Stat describes a path; nil when it does not exist or lies outside the allowed folders.
+func (s *FilesService) Stat(path string) *FileStat {
+	if !s.allowed(path) {
+		return nil
+	}
 	info, err := os.Stat(path)
 	if err != nil {
 		return nil
@@ -75,7 +110,10 @@ func (FilesService) Stat(path string) *FileStat {
 }
 
 // ReadText returns a file's content; nil when it cannot be read.
-func (FilesService) ReadText(path string) *string {
+func (s *FilesService) ReadText(path string) *string {
+	if !s.allowed(path) {
+		return nil
+	}
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil
@@ -84,16 +122,25 @@ func (FilesService) ReadText(path string) *string {
 	return &text
 }
 
-func (FilesService) WriteText(path string, data string) error {
+func (s *FilesService) WriteText(path string, data string) error {
+	if err := s.guard(path); err != nil {
+		return err
+	}
 	return os.WriteFile(path, []byte(data), 0o644)
 }
 
-func (FilesService) AppendText(path string, data string) error {
+func (s *FilesService) AppendText(path string, data string) error {
+	if err := s.guard(path); err != nil {
+		return err
+	}
 	return appendFile(path, []byte(data))
 }
 
 // ReadBinary reads size bytes at pos (size < 0: to the end), base64-encoded.
-func (FilesService) ReadBinary(path string, pos int64, size int) (string, error) {
+func (s *FilesService) ReadBinary(path string, pos int64, size int) (string, error) {
+	if err := s.guard(path); err != nil {
+		return "", err
+	}
 	f, err := os.Open(path)
 	if err != nil {
 		return "", err
@@ -121,7 +168,10 @@ func (FilesService) ReadBinary(path string, pos int64, size int) (string, error)
 }
 
 // WriteBinary writes base64-encoded data, replacing the file.
-func (FilesService) WriteBinary(path string, data string) error {
+func (s *FilesService) WriteBinary(path string, data string) error {
+	if err := s.guard(path); err != nil {
+		return err
+	}
 	raw, err := base64.StdEncoding.DecodeString(data)
 	if err != nil {
 		return err
@@ -130,7 +180,10 @@ func (FilesService) WriteBinary(path string, data string) error {
 }
 
 // AppendBinary appends base64-encoded data.
-func (FilesService) AppendBinary(path string, data string) error {
+func (s *FilesService) AppendBinary(path string, data string) error {
+	if err := s.guard(path); err != nil {
+		return err
+	}
 	raw, err := base64.StdEncoding.DecodeString(data)
 	if err != nil {
 		return err
@@ -139,28 +192,50 @@ func (FilesService) AppendBinary(path string, data string) error {
 }
 
 // EnsureDir creates a directory and its parents.
-func (FilesService) EnsureDir(path string) error {
+func (s *FilesService) EnsureDir(path string) error {
+	if err := s.guard(path); err != nil {
+		return err
+	}
 	return os.MkdirAll(path, 0o755)
 }
 
 // Remove deletes a file or a whole directory tree; a missing path is not an error.
-func (FilesService) Remove(path string) error {
+func (s *FilesService) Remove(path string) error {
+	if err := s.guard(path); err != nil {
+		return err
+	}
 	return os.RemoveAll(path)
 }
 
 // Move renames, or copies and deletes across volumes.
-func (s FilesService) Move(source string, destination string) error {
+func (s *FilesService) Move(source string, destination string) error {
+	if err := s.guard(source); err != nil {
+		return err
+	}
+	if err := s.guard(destination); err != nil {
+		return err
+	}
 	if err := os.Rename(source, destination); err == nil {
 		return nil
 	}
-	if err := s.Copy(source, destination); err != nil {
+	if err := s.copy(source, destination); err != nil {
 		return err
 	}
 	return os.Remove(source)
 }
 
 // Copy copies a file.
-func (FilesService) Copy(source string, destination string) error {
+func (s *FilesService) Copy(source string, destination string) error {
+	if err := s.guard(source); err != nil {
+		return err
+	}
+	if err := s.guard(destination); err != nil {
+		return err
+	}
+	return s.copy(source, destination)
+}
+
+func (s *FilesService) copy(source string, destination string) error {
 	in, err := os.Open(source)
 	if err != nil {
 		return err
@@ -178,7 +253,10 @@ func (FilesService) Copy(source string, destination string) error {
 }
 
 // ReadDir lists a directory, or its whole tree when recursive.
-func (FilesService) ReadDir(path string, recursive bool) ([]DirEntry, error) {
+func (s *FilesService) ReadDir(path string, recursive bool) ([]DirEntry, error) {
+	if err := s.guard(path); err != nil {
+		return nil, err
+	}
 	entries := []DirEntry{}
 	if !recursive {
 		list, err := os.ReadDir(path)
@@ -205,7 +283,10 @@ func (FilesService) ReadDir(path string, recursive bool) ([]DirEntry, error) {
 }
 
 // Size is the total size in bytes of a file or directory tree (0 when missing).
-func (FilesService) Size(path string) int64 {
+func (s *FilesService) Size(path string) int64 {
+	if !s.allowed(path) {
+		return 0
+	}
 	var total int64
 	_ = filepath.WalkDir(path, func(_ string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -220,8 +301,73 @@ func (FilesService) Size(path string) int64 {
 }
 
 // Download fetches url into target (remote profiles).
-func (FilesService) Download(ctx context.Context, url string, target string, userAgent string) error {
+func (s *FilesService) Download(ctx context.Context, url string, target string, userAgent string) error {
+	if err := s.guard(target); err != nil {
+		return err
+	}
 	return download.ToFile(ctx, url, target, userAgent)
+}
+
+// guard refuses a path outside the allowed folders.
+func (s *FilesService) guard(path string) error {
+	if s.allowed(path) {
+		return nil
+	}
+	return fmt.Errorf("%s is outside the folders this app may use (its data folder, Downloads, and locations the user picked in a file dialog)", filepath.FromSlash(path))
+}
+
+// allowed reports whether path is the data folder, the Downloads folder, or below one of them
+// or an approved location.
+func (s *FilesService) allowed(path string) bool {
+	target, err := canonicalPath(path)
+	if err != nil {
+		return false
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if dir, err := appdata.Dir(); err == nil && s.inside(target, dir) {
+		return true
+	}
+	if downloads, err := downloadsDir(); err == nil && s.inside(target, downloads) {
+		return true
+	}
+	for root := range s.approved {
+		if s.inside(target, root) {
+			return true
+		}
+	}
+	return false
+}
+
+// inside reports whether path is root or below it. Windows paths compare case-insensitively,
+// the way the OS itself does.
+func (s *FilesService) inside(path string, root string) bool {
+	if runtime.GOOS == "windows" {
+		path, root = strings.ToLower(path), strings.ToLower(root)
+	}
+	rel, err := filepath.Rel(root, path)
+	if err != nil {
+		return false
+	}
+	return rel == "." || (rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)))
+}
+
+// canonicalPath turns a (possibly forward-slashed) path into an absolute cleaned OS path.
+func canonicalPath(path string) (string, error) {
+	abs, err := filepath.Abs(filepath.FromSlash(path))
+	if err != nil {
+		return "", err
+	}
+	return filepath.Clean(abs), nil
+}
+
+// downloadsDir is the user's Downloads folder in OS form.
+func downloadsDir() (string, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(home, "Downloads"), nil
 }
 
 func appendFile(path string, data []byte) error {

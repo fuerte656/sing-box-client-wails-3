@@ -1,4 +1,17 @@
 import { Dialogs } from '@wailsio/runtime';
+import { FilesBackend } from './backend';
+import { hasBackend } from './host-info';
+
+/**
+ * Registers paths the user chose with the backend, which otherwise only allows its own data
+ * folder and Downloads. Fire-and-forget: a failure here shows up as the file operation failing.
+ */
+async function approve(paths: string[]): Promise<void> {
+  if (!hasBackend()) return;
+  for (const path of paths) {
+    if (path) await FilesBackend.Approve(path).catch(() => undefined);
+  }
+}
 
 /** A file type of a dialog, e.g. { name: 'JSON', extensions: ['json'] }. */
 export interface DialogFilter {
@@ -24,15 +37,16 @@ export interface FolderDialogOptions {
 /** The chosen path; empty when the dialog was cancelled. */
 export async function showSaveDialog(title: string, options: SaveDialogOptions = {}): Promise<string> {
   const { directory, name }: { directory: string; name: string } = splitPath(options.defaultPath ?? '');
-  return (
+  const path: string =
     (await Dialogs.SaveFile({
       Title: title,
       Filename: name,
       Directory: directory || undefined,
       Filters: toFilters(options.filters),
       CanCreateDirectories: true,
-    })) ?? ''
-  );
+    })) ?? '';
+  await approve([path]);
+  return path;
 }
 
 /** The chosen files; empty when the dialog was cancelled. */
@@ -44,7 +58,9 @@ export async function showOpenDialog(title: string, options: OpenDialogOptions =
     Filters: toFilters(options.filters),
   });
   const paths: string[] = Array.isArray(result) ? result : [result];
-  return paths.filter((path) => !!path);
+  const chosen: string[] = paths.filter((path) => !!path);
+  await approve(chosen);
+  return chosen;
 }
 
 /** The chosen folder; empty when the dialog was cancelled. */
@@ -56,7 +72,9 @@ export async function showFolderDialog(title: string, options: FolderDialogOptio
     CanCreateDirectories: true,
     Directory: options.defaultPath || undefined,
   });
-  return (Array.isArray(result) ? result[0] : result) ?? '';
+  const folder: string = (Array.isArray(result) ? result[0] : result) ?? '';
+  await approve([folder]);
+  return folder;
 }
 
 function toFilters(filters: DialogFilter[] | undefined): { DisplayName: string; Pattern: string }[] | undefined {

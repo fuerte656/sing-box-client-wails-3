@@ -33,11 +33,12 @@ export function CoreDir(): $CancellablePromise<string> {
 
 /**
  * Install downloads a release asset and installs it; sing-box must be stopped first.
- * The previous binary is kept as a backup that RestorePrevious can put back.
- * Progress is reported as EventCoreInstallStage.
+ * sha256 (bare hex or "sha256:...", as GitHub's releases API reports an asset's digest) is
+ * verified against the download; empty skips the check. The previous binary is kept as a
+ * backup that RestorePrevious can put back. Progress is reported as EventCoreInstallStage.
  */
-export function Install(downloadURL: string): $CancellablePromise<void> {
-    return $Call.ByID(4269305126, downloadURL);
+export function Install(downloadURL: string, sha256: string): $CancellablePromise<void> {
+    return $Call.ByID(4269305126, downloadURL, sha256);
 }
 
 /**

@@ -3,6 +3,11 @@
 
 /**
  * FilesService is the frontend's file access. Paths may use forward slashes on every OS.
+ * 
+ * The app only needs its data folder, the Downloads folder (Taildrop's default target) and the
+ * files the user picked through a file dialog. Paths outside the first two are refused unless
+ * the frontend registered them with Approve after the user chose them, so a script that ran in
+ * the webview cannot read or write the rest of the filesystem through this service.
  * @module
  */
 
@@ -23,6 +28,14 @@ export function AppendBinary(path: string, data: string): $CancellablePromise<vo
 
 export function AppendText(path: string, data: string): $CancellablePromise<void> {
     return $Call.ByID(4124398997, path, data);
+}
+
+/**
+ * Approve allows the app to read and write path and everything below it for this run. The
+ * frontend calls it with the paths a file dialog returned (or a folder setting the user picked).
+ */
+export function Approve(path: string): $CancellablePromise<void> {
+    return $Call.ByID(4221901035, path);
 }
 
 /**
@@ -114,7 +127,7 @@ export function Size(path: string): $CancellablePromise<number> {
 }
 
 /**
- * Stat describes a path; nil when it does not exist.
+ * Stat describes a path; nil when it does not exist or lies outside the allowed folders.
  */
 export function Stat(path: string): $CancellablePromise<$models.FileStat | null> {
     return $Call.ByID(3974492664, path);
