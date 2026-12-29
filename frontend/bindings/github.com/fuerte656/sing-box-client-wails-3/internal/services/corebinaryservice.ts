@@ -8,7 +8,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -40,9 +40,7 @@ export function CoreDir(): $CancellablePromise<string> {
  * Tailcat identity whose private key goes into the profile, public key to the peers.
  */
 export function GenerateTailcatKeypair(): $CancellablePromise<corebin$0.TailcatKeypair | null> {
-    return $Call.ByID(884853089).then(($result: any) => {
-        return $$createType1($result);
-    });
+    return $Call.ByID(884853089);
 }
 
 /**
@@ -84,7 +82,3 @@ export function Schema(): $CancellablePromise<string> {
 export function Version(): $CancellablePromise<string> {
     return $Call.ByID(157298625);
 }
-
-// Private type creation functions
-const $$createType0 = corebin$0.TailcatKeypair.createFrom;
-const $$createType1 = $Create.Nullable($$createType0);

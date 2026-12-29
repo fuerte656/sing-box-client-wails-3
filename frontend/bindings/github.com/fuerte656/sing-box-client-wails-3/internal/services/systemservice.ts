@@ -9,7 +9,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -35,9 +35,7 @@ export function HasTunPrivileges(): $CancellablePromise<boolean> {
 }
 
 export function Info(): $CancellablePromise<$models.HostInfo> {
-    return $Call.ByID(3248089904).then(($result: any) => {
-        return $$createType0($result);
-    });
+    return $Call.ByID(3248089904);
 }
 
 /**
@@ -93,6 +91,3 @@ export function RevealFile(path: string): $CancellablePromise<void> {
 export function WebviewEngine(): $CancellablePromise<string> {
     return $Call.ByID(3207149661);
 }
-
-// Private type creation functions
-const $$createType0 = $models.HostInfo.createFrom;

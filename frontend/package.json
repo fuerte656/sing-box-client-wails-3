@@ -8,7 +8,7 @@
     "build:dev": "ng build --configuration development",
     "test": "ng test",
     "lint": "ng lint",
-    "proto": "node scripts/regen-proto.mjs"
+    "proto": "pbjs -t json src/app/core/daemon/started_service.proto -o src/app/core/daemon/daemon.proto.json"
   },
   "private": true,
   "packageManager": "npm@11.16.0",
@@ -34,7 +34,7 @@
     "@wailsio/runtime": "3.0.0",
     "codemirror": "^6.0.2",
     "material-symbols": "^0.48.1",
-    "protobufjs": "^7.6.6",
+    "protobufjs": "^8.8.1",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
@@ -47,6 +47,7 @@
     "eslint": "^10.14.0",
     "jsdom": "^30.0.0",
     "prettier": "^3.8.1",
+    "protobufjs-cli": "^2.7.1",
     "typescript": "~6.0.2",
     "typescript-eslint": "8.72.2",
     "vitest": "^5.0.0"
