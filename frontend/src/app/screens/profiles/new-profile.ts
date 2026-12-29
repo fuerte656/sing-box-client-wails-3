@@ -12,14 +12,24 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { Router } from '@angular/router';
 import { showOpenDialog } from '../../core/host/file-dialogs';
+import { clipboard } from '../../core/host/clipboard';
+import { CoreBinaryBackend } from '../../core/host/backend';
 import {
   Hysteria2TemplateOptions,
   PROFILE_TEMPLATES,
   TemplateKind,
+  TemplateOption,
   UTLS_FINGERPRINTS,
   buildTemplate,
 } from '../../core/profile-templates';
 import { MIN_AUTO_UPDATE_INTERVAL, NewProfileRequest, Profile, ProfileService, ProfileType } from '../../core/profile.service';
+import {
+  ProtocolType,
+  SkeletonCategory,
+  protocolTypes,
+  skeletonConfig,
+} from '../../core/protocol-skeleton';
+import { SchemaService } from '../../core/schema.service';
 import { Dialogs } from '../../shared/dialogs';
 
 type LocalSource = 'create' | 'import';
@@ -49,6 +59,14 @@ interface NewProfileModel {
   snellServer: string;
   snellPort: number;
   snellPsk: string;
+  nbSetupKey: string;
+  nbManagementUrl: string;
+  nbHostname: string;
+  nbExitNode: string;
+  tcPrivateKey: string;
+  tcServerPublicKey: string;
+  tcPsk: string;
+  tcDiscoKey: string;
 }
 
 function emptyModel(): NewProfileModel {
@@ -73,6 +91,14 @@ function emptyModel(): NewProfileModel {
     snellServer: '',
     snellPort: 6000,
     snellPsk: '',
+    nbSetupKey: '',
+    nbManagementUrl: '',
+    nbHostname: '',
+    nbExitNode: '',
+    tcPrivateKey: '',
+    tcServerPublicKey: '',
+    tcPsk: '',
+    tcDiscoKey: '',
   };
 }
 
@@ -125,9 +151,29 @@ export class NewProfile implements OnInit {
   readonly autoUpdateInterval: Signal<number> = computed(() => this.model().autoUpdateInterval);
   readonly creating: WritableSignal<boolean> = signal(false);
 
-  /** Configuration template for new local profiles. */
-  readonly templates = PROFILE_TEMPLATES;
+  /** Configuration templates for new local profiles; NetBird/Tailcat join when the installed
+   * core's schema declares those types (sing-box 1.15+). */
+  readonly templates: Signal<TemplateOption[]> = computed<TemplateOption[]>(() => {
+    const declared: Set<string> = new Set<string>(this.protocolTypes().map((t) => `${t.category}/${t.type}`));
+    return PROFILE_TEMPLATES.filter(
+      (t) =>
+        (t.kind !== 'netbird' || declared.has('endpoints/netbird')) &&
+        (t.kind !== 'tailcat' || declared.has('outbounds/tailcat')),
+    );
+  });
   readonly template: WritableSignal<TemplateKind> = signal<TemplateKind>('blank');
+
+  // Protocol skeletons: every type the installed core's schema declares (sing-box 1.14+), so
+  // new protocols (1.15's netbird, tailcat, ikev2, …) need no hand-written wizard. Selecting
+  // one overrides the template above when the profile is created.
+  private readonly schemaService: SchemaService = inject(SchemaService);
+  private schema: Record<string, unknown> | null = null;
+  readonly protocolTypes: WritableSignal<ProtocolType[]> = signal<ProtocolType[]>([]);
+  readonly protocolCategory: WritableSignal<SkeletonCategory> = signal<SkeletonCategory>('outbounds');
+  readonly protocolType: WritableSignal<string> = signal('');
+  readonly protocolTypesForCategory: Signal<ProtocolType[]> = computed(() =>
+    this.protocolTypes().filter((t) => t.category === this.protocolCategory()),
+  );
 
   // Hysteria2 template wizard (only the required fields; everything else stays optional).
   readonly hyServer: Signal<string> = computed(() => this.model().hyServer);
@@ -155,6 +201,19 @@ export class NewProfile implements OnInit {
   readonly snellPort: Signal<number> = computed(() => this.model().snellPort);
   readonly snellPsk: Signal<string> = computed(() => this.model().snellPsk);
 
+  // NetBird template (sing-box 1.15+).
+  readonly nbSetupKey: Signal<string> = computed(() => this.model().nbSetupKey);
+  readonly nbManagementUrl: Signal<string> = computed(() => this.model().nbManagementUrl);
+  readonly nbHostname: Signal<string> = computed(() => this.model().nbHostname);
+  readonly nbExitNode: Signal<string> = computed(() => this.model().nbExitNode);
+
+  // Tailcat template (sing-box 1.15+).
+  readonly tcPrivateKey: Signal<string> = computed(() => this.model().tcPrivateKey);
+  readonly tcServerPublicKey: Signal<string> = computed(() => this.model().tcServerPublicKey);
+  readonly tcPsk: Signal<string> = computed(() => this.model().tcPsk);
+  readonly tcDiscoKey: Signal<string> = computed(() => this.model().tcDiscoKey);
+  readonly generatingKey: WritableSignal<boolean> = signal(false);
+
   readonly valid: Signal<boolean> = computed(() => {
     if (!this.name().trim()) return false;
     if (this.type() === 'remote') {
@@ -167,6 +226,10 @@ export class NewProfile implements OnInit {
     if (this.typeParam() === 'remote') this.type.set('remote');
     if (this.urlParam()) this.set('remoteUrl', this.urlParam()!);
     if (this.nameParam()) this.set('name', this.nameParam()!);
+    void this.schemaService.schema().then((schema) => {
+      this.schema = schema;
+      this.protocolTypes.set(protocolTypes(schema));
+    });
   }
 
   async browse(): Promise<void> {
@@ -194,13 +257,37 @@ export class NewProfile implements OnInit {
         autoUpdateInterval: this.autoUpdateInterval(),
       };
       if (this.template() === 'hysteria2' && !remote && this.source() === 'create') {
-        request.content = buildTemplate('hysteria2', this.hysteria2Options());
+        request.content = buildTemplate('hysteria2', { hysteria2: this.hysteria2Options() });
       } else if (this.template() === 'snell' && !remote && this.source() === 'create') {
-        request.content = buildTemplate('snell', undefined, {
-          server: this.snellServer(),
-          serverPort: this.snellPort(),
-          psk: this.snellPsk(),
+        request.content = buildTemplate('snell', {
+          snell: {
+            server: this.snellServer(),
+            serverPort: this.snellPort(),
+            psk: this.snellPsk(),
+          },
         });
+      } else if (this.template() === 'netbird' && !remote && this.source() === 'create') {
+        request.content = buildTemplate('netbird', {
+          netbird: {
+            setupKey: this.nbSetupKey(),
+            managementUrl: this.nbManagementUrl(),
+            hostname: this.nbHostname(),
+            exitNode: this.nbExitNode(),
+          },
+        });
+      } else if (this.template() === 'tailcat' && !remote && this.source() === 'create') {
+        request.content = buildTemplate('tailcat', {
+          tailcat: {
+            privateKey: this.tcPrivateKey(),
+            serverPublicKey: this.tcServerPublicKey(),
+            preSharedKey: this.tcPsk(),
+            serverDiscoKey: this.tcDiscoKey(),
+          },
+        });
+      }
+      // A chosen protocol skeleton overrides the template: it is the explicit pick.
+      if (this.protocolType() && !remote && this.source() === 'create' && this.schema) {
+        request.content = skeletonConfig(this.schema, this.protocolCategory(), this.protocolType());
       }
       const profile: Profile = await this.profileService.create(request);
       // A brand-new local profile goes straight to the editor.
@@ -238,6 +325,28 @@ export class NewProfile implements OnInit {
       realmIpVersion: this.hyIpVersion(),
       portMapping: this.hyPortMapping(),
     };
+  }
+
+  /** Mints a Tailcat identity with the installed core (`sing-box generate tailcat-keypair`);
+   * the private key lands in the wizard, the public one is what peers need. */
+  async generateTailcatKey(): Promise<void> {
+    this.generatingKey.set(true);
+    try {
+      const keypair = await CoreBinaryBackend.GenerateTailcatKeypair();
+      if (!keypair) return;
+      this.set('tcPrivateKey', keypair.privateKey);
+      await this.dialogs.toastAction(
+        'Tailcat key pair generated',
+        'Copy public key',
+        8000,
+      ).then(async (copied) => {
+        if (copied) await clipboard.writeText(`PublicKey: ${keypair.publicKey}`);
+      });
+    } catch (e) {
+      await this.dialogs.error('Failed to generate a Tailcat key pair', e);
+    } finally {
+      this.generatingKey.set(false);
+    }
   }
 
   back(): void {

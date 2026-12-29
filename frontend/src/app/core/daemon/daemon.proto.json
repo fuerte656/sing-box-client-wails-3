@@ -1,23 +1,253 @@
 {
- "source": "daemon/started_service.proto from sing-box.exe",
+ "source": "core/daemon/started_service.proto (regenerated with npm run proto)",
  "nested": {
-  "google": {
-   "nested": {
-    "protobuf": {
-     "nested": {
-      "Empty": {
-       "edition": "proto2",
-       "fields": {}
-      }
-     }
-    }
-   }
-  },
   "daemon": {
    "options": {
     "go_package": "github.com/sagernet/sing-box/daemon"
    },
    "nested": {
+    "StartedService": {
+     "methods": {
+      "GetVersion": {
+       "requestType": "google.protobuf.Empty",
+       "responseType": "Version"
+      },
+      "SubscribeServiceStatus": {
+       "requestType": "google.protobuf.Empty",
+       "responseType": "ServiceStatus",
+       "responseStream": true
+      },
+      "SubscribeLog": {
+       "requestType": "google.protobuf.Empty",
+       "responseType": "Log",
+       "responseStream": true
+      },
+      "GetDefaultLogLevel": {
+       "requestType": "google.protobuf.Empty",
+       "responseType": "DefaultLogLevel"
+      },
+      "ClearLogs": {
+       "requestType": "google.protobuf.Empty",
+       "responseType": "google.protobuf.Empty"
+      },
+      "SubscribeStatus": {
+       "requestType": "SubscribeStatusRequest",
+       "responseType": "Status",
+       "responseStream": true
+      },
+      "SubscribeGroups": {
+       "requestType": "google.protobuf.Empty",
+       "responseType": "Groups",
+       "responseStream": true
+      },
+      "GetClashModeStatus": {
+       "requestType": "google.protobuf.Empty",
+       "responseType": "ClashModeStatus"
+      },
+      "SubscribeClashMode": {
+       "requestType": "google.protobuf.Empty",
+       "responseType": "ClashMode",
+       "responseStream": true
+      },
+      "SetClashMode": {
+       "requestType": "ClashMode",
+       "responseType": "google.protobuf.Empty"
+      },
+      "URLTest": {
+       "requestType": "URLTestRequest",
+       "responseType": "google.protobuf.Empty"
+      },
+      "SelectOutbound": {
+       "requestType": "SelectOutboundRequest",
+       "responseType": "google.protobuf.Empty"
+      },
+      "SetGroupExpand": {
+       "requestType": "SetGroupExpandRequest",
+       "responseType": "google.protobuf.Empty"
+      },
+      "SubscribeConnections": {
+       "requestType": "SubscribeConnectionsRequest",
+       "responseType": "ConnectionEvents",
+       "responseStream": true
+      },
+      "CloseConnection": {
+       "requestType": "CloseConnectionRequest",
+       "responseType": "google.protobuf.Empty"
+      },
+      "CloseAllConnections": {
+       "requestType": "google.protobuf.Empty",
+       "responseType": "google.protobuf.Empty"
+      },
+      "GetDeprecatedWarnings": {
+       "requestType": "google.protobuf.Empty",
+       "responseType": "DeprecatedWarnings"
+      },
+      "GetStartedAt": {
+       "requestType": "google.protobuf.Empty",
+       "responseType": "StartedAt"
+      },
+      "SubscribeOutbounds": {
+       "requestType": "google.protobuf.Empty",
+       "responseType": "OutboundList",
+       "responseStream": true
+      },
+      "StartNetworkQualityTest": {
+       "requestType": "NetworkQualityTestRequest",
+       "responseType": "NetworkQualityTestProgress",
+       "responseStream": true
+      },
+      "StartSTUNTest": {
+       "requestType": "STUNTestRequest",
+       "responseType": "STUNTestProgress",
+       "responseStream": true
+      },
+      "SubscribeTailscaleStatus": {
+       "requestType": "google.protobuf.Empty",
+       "responseType": "TailscaleStatusUpdate",
+       "responseStream": true
+      },
+      "StartTailscalePing": {
+       "requestType": "TailscalePingRequest",
+       "responseType": "TailscalePingResponse",
+       "responseStream": true
+      },
+      "SetTailscaleExitNode": {
+       "requestType": "SetTailscaleExitNodeRequest",
+       "responseType": "google.protobuf.Empty"
+      },
+      "TailscaleLogout": {
+       "requestType": "TailscaleLogoutRequest",
+       "responseType": "google.protobuf.Empty"
+      },
+      "TailscaleReauthenticate": {
+       "requestType": "TailscaleReauthenticateRequest",
+       "responseType": "google.protobuf.Empty"
+      },
+      "GetTailscaleCertificate": {
+       "requestType": "TailscaleCertificateRequest",
+       "responseType": "TailscaleCertificate"
+      },
+      "StartTailscaleSSHSession": {
+       "requestType": "TailscaleSSHClientMessage",
+       "requestStream": true,
+       "responseType": "TailscaleSSHServerMessage",
+       "responseStream": true
+      },
+      "SubscribeNetBirdStatus": {
+       "requestType": "NetBirdStatusRequest",
+       "responseType": "NetBirdEndpointStatus",
+       "responseStream": true
+      },
+      "StartNetBirdPing": {
+       "requestType": "NetBirdPingRequest",
+       "responseType": "NetBirdPingResponse",
+       "responseStream": true
+      },
+      "SetNetBirdExitNode": {
+       "requestType": "SetNetBirdExitNodeRequest",
+       "responseType": "google.protobuf.Empty"
+      },
+      "SetNetBirdNetworks": {
+       "requestType": "SetNetBirdNetworksRequest",
+       "responseType": "google.protobuf.Empty"
+      },
+      "NetBirdLogin": {
+       "requestType": "NetBirdLoginRequest",
+       "responseType": "google.protobuf.Empty"
+      },
+      "NetBirdLogout": {
+       "requestType": "NetBirdLogoutRequest",
+       "responseType": "google.protobuf.Empty"
+      },
+      "SubscribeTaildropInbox": {
+       "requestType": "SubscribeTaildropInboxRequest",
+       "responseType": "TaildropInbox",
+       "responseStream": true
+      },
+      "MarkTaildropInboxRead": {
+       "requestType": "MarkTaildropInboxReadRequest",
+       "responseType": "google.protobuf.Empty"
+      },
+      "SendTaildropFiles": {
+       "requestType": "TaildropSendClientMessage",
+       "requestStream": true,
+       "responseType": "TaildropSendServerMessage",
+       "responseStream": true
+      },
+      "DownloadTaildropFile": {
+       "requestType": "DownloadTaildropFileRequest",
+       "responseType": "DownloadTaildropFileChunk",
+       "responseStream": true
+      },
+      "DeleteTaildropFile": {
+       "requestType": "DeleteTaildropFileRequest",
+       "responseType": "google.protobuf.Empty"
+      },
+      "CancelTaildropReceiving": {
+       "requestType": "CancelTaildropReceivingRequest",
+       "responseType": "google.protobuf.Empty"
+      },
+      "ProvideUSBDevices": {
+       "requestType": "USBProviderMessage",
+       "requestStream": true,
+       "responseType": "USBServerMessage",
+       "responseStream": true
+      },
+      "SubscribeUSBIPServerStatus": {
+       "requestType": "google.protobuf.Empty",
+       "responseType": "USBIPServerStatusUpdate",
+       "responseStream": true
+      },
+      "SubscribeOpenConnectStatus": {
+       "requestType": "google.protobuf.Empty",
+       "responseType": "OpenConnectStatusUpdate",
+       "responseStream": true
+      },
+      "SubmitOpenConnectAuthResponse": {
+       "requestType": "VPNAuthResponseSubmission",
+       "responseType": "google.protobuf.Empty"
+      },
+      "CancelOpenConnectAuthChallenge": {
+       "requestType": "VPNAuthTarget",
+       "responseType": "google.protobuf.Empty"
+      },
+      "SubscribeOpenVPNStatus": {
+       "requestType": "google.protobuf.Empty",
+       "responseType": "OpenVPNStatusUpdate",
+       "responseStream": true
+      },
+      "SubmitOpenVPNChallengeResponse": {
+       "requestType": "OpenVPNChallengeSubmission",
+       "responseType": "google.protobuf.Empty"
+      },
+      "CancelOpenVPNChallenge": {
+       "requestType": "VPNAuthTarget",
+       "responseType": "google.protobuf.Empty"
+      },
+      "SubscribeVPNStatus": {
+       "requestType": "google.protobuf.Empty",
+       "responseType": "VPNStatusUpdate",
+       "responseStream": true
+      },
+      "SubmitVPNAuthResponse": {
+       "requestType": "VPNAuthResponseSubmission",
+       "responseType": "google.protobuf.Empty"
+      },
+      "RequestVPNDeviceCode": {
+       "requestType": "VPNAuthTarget",
+       "responseType": "google.protobuf.Empty"
+      },
+      "CancelVPNAuthChallenge": {
+       "requestType": "VPNAuthTarget",
+       "responseType": "google.protobuf.Empty"
+      },
+      "SubscribeNotifications": {
+       "requestType": "google.protobuf.Empty",
+       "responseType": "NotificationEvent",
+       "responseStream": true
+      }
+     }
+    },
     "Version": {
      "fields": {
       "version": {
@@ -33,7 +263,7 @@
     "ServiceStatus": {
      "fields": {
       "status": {
-       "type": ".daemon.ServiceStatus.Type",
+       "type": "Type",
        "id": 1
       },
       "errorMessage": {
@@ -61,23 +291,48 @@
       }
      }
     },
+    "LogLevel": {
+     "values": {
+      "PANIC": 0,
+      "FATAL": 1,
+      "ERROR": 2,
+      "WARN": 3,
+      "INFO": 4,
+      "DEBUG": 5,
+      "TRACE": 6
+     }
+    },
     "Log": {
+     "oneofs": {
+      "_defaultLevel": {
+       "oneof": [
+        "defaultLevel"
+       ]
+      }
+     },
      "fields": {
       "messages": {
        "rule": "repeated",
-       "type": ".daemon.Log.Message",
+       "type": "Message",
        "id": 1
       },
       "reset": {
        "type": "bool",
        "id": 2
+      },
+      "defaultLevel": {
+       "type": "LogLevel",
+       "id": 3,
+       "options": {
+        "proto3_optional": true
+       }
       }
      },
      "nested": {
       "Message": {
        "fields": {
         "level": {
-         "type": ".daemon.LogLevel",
+         "type": "LogLevel",
          "id": 1
         },
         "message": {
@@ -91,7 +346,7 @@
     "DefaultLogLevel": {
      "fields": {
       "level": {
-       "type": ".daemon.LogLevel",
+       "type": "LogLevel",
        "id": 1
       }
      }
@@ -140,7 +395,7 @@
      "fields": {
       "group": {
        "rule": "repeated",
-       "type": ".daemon.Group",
+       "type": "Group",
        "id": 1
       }
      }
@@ -169,7 +424,7 @@
       },
       "items": {
        "rule": "repeated",
-       "type": ".daemon.GroupItem",
+       "type": "GroupItem",
        "id": 6
       }
      }
@@ -255,10 +510,17 @@
       }
      }
     },
+    "ConnectionEventType": {
+     "values": {
+      "CONNECTION_EVENT_NEW": 0,
+      "CONNECTION_EVENT_UPDATE": 1,
+      "CONNECTION_EVENT_CLOSED": 2
+     }
+    },
     "ConnectionEvent": {
      "fields": {
       "type": {
-       "type": ".daemon.ConnectionEventType",
+       "type": "ConnectionEventType",
        "id": 1
       },
       "id": {
@@ -266,7 +528,7 @@
        "id": 2
       },
       "connection": {
-       "type": ".daemon.Connection",
+       "type": "Connection",
        "id": 3
       },
       "uplinkDelta": {
@@ -287,7 +549,7 @@
      "fields": {
       "events": {
        "rule": "repeated",
-       "type": ".daemon.ConnectionEvent",
+       "type": "ConnectionEvent",
        "id": 1
       },
       "reset": {
@@ -384,7 +646,7 @@
        "id": 21
       },
       "processInfo": {
-       "type": ".daemon.ProcessInfo",
+       "type": "ProcessInfo",
        "id": 22
       }
      }
@@ -426,7 +688,7 @@
      "fields": {
       "warnings": {
        "rule": "repeated",
-       "type": ".daemon.DeprecatedWarning",
+       "type": "DeprecatedWarning",
        "id": 1
       }
      }
@@ -471,7 +733,7 @@
      "fields": {
       "outbounds": {
        "rule": "repeated",
-       "type": ".daemon.GroupItem",
+       "type": "GroupItem",
        "id": 1
       }
      }
@@ -608,7 +870,7 @@
      "fields": {
       "endpoints": {
        "rule": "repeated",
-       "type": ".daemon.TailscaleEndpointStatus",
+       "type": "TailscaleEndpointStatus",
        "id": 1
       }
      }
@@ -640,16 +902,16 @@
        "id": 6
       },
       "self": {
-       "type": ".daemon.TailscalePeer",
+       "type": "TailscalePeer",
        "id": 7
       },
       "userGroups": {
        "rule": "repeated",
-       "type": ".daemon.TailscaleUserGroup",
+       "type": "TailscaleUserGroup",
        "id": 8
       },
       "exitNode": {
-       "type": ".daemon.TailscalePeer",
+       "type": "TailscalePeer",
        "id": 9
       },
       "keyAuth": {
@@ -699,7 +961,7 @@
       },
       "peers": {
        "rule": "repeated",
-       "type": ".daemon.TailscalePeer",
+       "type": "TailscalePeer",
        "id": 5
       }
      }
@@ -842,6 +1104,14 @@
       }
      }
     },
+    "TailscaleReauthenticateRequest": {
+     "fields": {
+      "endpointTag": {
+       "type": "string",
+       "id": 1
+      }
+     }
+    },
     "TailscaleCertificateRequest": {
      "fields": {
       "endpointTag": {
@@ -882,15 +1152,15 @@
      },
      "fields": {
       "start": {
-       "type": ".daemon.TailscaleSSHStart",
+       "type": "TailscaleSSHStart",
        "id": 1
       },
       "input": {
-       "type": ".daemon.TailscaleSSHInput",
+       "type": "TailscaleSSHInput",
        "id": 2
       },
       "resize": {
-       "type": ".daemon.TailscaleSSHResize",
+       "type": "TailscaleSSHResize",
        "id": 3
       }
      }
@@ -982,23 +1252,23 @@
      },
      "fields": {
       "authBanner": {
-       "type": ".daemon.TailscaleSSHAuthBanner",
+       "type": "TailscaleSSHAuthBanner",
        "id": 1
       },
       "ready": {
-       "type": ".daemon.TailscaleSSHReady",
+       "type": "TailscaleSSHReady",
        "id": 2
       },
       "output": {
-       "type": ".daemon.TailscaleSSHOutput",
+       "type": "TailscaleSSHOutput",
        "id": 3
       },
       "exit": {
-       "type": ".daemon.TailscaleSSHExit",
+       "type": "TailscaleSSHExit",
        "id": 4
       },
       "error": {
-       "type": ".daemon.TailscaleSSHError",
+       "type": "TailscaleSSHError",
        "id": 5
       }
      }
@@ -1070,12 +1340,12 @@
       },
       "files": {
        "rule": "repeated",
-       "type": ".daemon.TaildropFile",
+       "type": "TaildropFile",
        "id": 2
       },
       "receiving": {
        "rule": "repeated",
-       "type": ".daemon.TaildropReceivingFile",
+       "type": "TaildropReceivingFile",
        "id": 3
       }
      }
@@ -1136,15 +1406,15 @@
      },
      "fields": {
       "start": {
-       "type": ".daemon.TaildropSendStart",
+       "type": "TaildropSendStart",
        "id": 1
       },
       "chunk": {
-       "type": ".daemon.TaildropFileChunk",
+       "type": "TaildropFileChunk",
        "id": 2
       },
       "fileDone": {
-       "type": ".daemon.TaildropFileDone",
+       "type": "TaildropFileDone",
        "id": 3
       }
      }
@@ -1161,7 +1431,7 @@
       },
       "files": {
        "rule": "repeated",
-       "type": ".daemon.TaildropOutgoingFile",
+       "type": "TaildropOutgoingFile",
        "id": 3
       }
      }
@@ -1200,7 +1470,7 @@
      },
      "fields": {
       "progress": {
-       "type": ".daemon.TaildropSendProgress",
+       "type": "TaildropSendProgress",
        "id": 1
       },
       "receivedBytes": {
@@ -1289,15 +1559,15 @@
      },
      "fields": {
       "attach": {
-       "type": ".daemon.USBDeviceAttach",
+       "type": "USBDeviceAttach",
        "id": 1
       },
       "detach": {
-       "type": ".daemon.USBDeviceDetach",
+       "type": "USBDeviceDetach",
        "id": 2
       },
       "urbResponse": {
-       "type": ".daemon.USBURBResponse",
+       "type": "USBURBResponse",
        "id": 3
       }
      }
@@ -1315,19 +1585,19 @@
      },
      "fields": {
       "ready": {
-       "type": ".daemon.USBDeviceReady",
+       "type": "USBDeviceReady",
        "id": 1
       },
       "urbRequest": {
-       "type": ".daemon.USBURBRequest",
+       "type": "USBURBRequest",
        "id": 2
       },
       "abort": {
-       "type": ".daemon.USBEndpointAbort",
+       "type": "USBEndpointAbort",
        "id": 3
       },
       "error": {
-       "type": ".daemon.USBError",
+       "type": "USBError",
        "id": 4
       }
      }
@@ -1384,7 +1654,7 @@
       },
       "interfaces": {
        "rule": "repeated",
-       "type": ".daemon.USBInterface",
+       "type": "USBInterface",
        "id": 13
       },
       "serial": {
@@ -1404,7 +1674,7 @@
        "id": 1
       },
       "descriptor": {
-       "type": ".daemon.USBDeviceDescriptor",
+       "type": "USBDeviceDescriptor",
        "id": 2
       }
      }
@@ -1493,7 +1763,7 @@
       },
       "isoPackets": {
        "rule": "repeated",
-       "type": ".daemon.USBIsoPacket",
+       "type": "USBIsoPacket",
        "id": 12
       }
      }
@@ -1522,7 +1792,7 @@
       },
       "isoPackets": {
        "rule": "repeated",
-       "type": ".daemon.USBIsoPacket",
+       "type": "USBIsoPacket",
        "id": 6
       }
      }
@@ -1575,7 +1845,7 @@
      "fields": {
       "servers": {
        "rule": "repeated",
-       "type": ".daemon.USBIPServerStatus",
+       "type": "USBIPServerStatus",
        "id": 1
       }
      }
@@ -1588,15 +1858,19 @@
       },
       "devices": {
        "rule": "repeated",
-       "type": ".daemon.USBSharedDevice",
+       "type": "USBSharedDevice",
        "id": 2
+      },
+      "readOnly": {
+       "type": "bool",
+       "id": 3
       }
      }
     },
     "USBSharedDevice": {
      "fields": {
       "descriptor": {
-       "type": ".daemon.USBDeviceDescriptor",
+       "type": "USBDeviceDescriptor",
        "id": 1
       },
       "busId": {
@@ -1608,20 +1882,36 @@
        "id": 3
       },
       "backend": {
-       "type": ".daemon.USBBackend",
+       "type": "USBBackend",
        "id": 4
       },
       "state": {
-       "type": ".daemon.USBDeviceState",
+       "type": "USBDeviceState",
        "id": 5
       }
+     }
+    },
+    "USBDeviceState": {
+     "values": {
+      "USB_DEVICE_STATE_IDLE": 0,
+      "USB_DEVICE_STATE_ATTACHED": 1,
+      "USB_DEVICE_STATE_UNAVAILABLE": 2
+     }
+    },
+    "USBBackend": {
+     "values": {
+      "USB_BACKEND_UNSPECIFIED": 0,
+      "USB_BACKEND_LINUX_SYSFS": 1,
+      "USB_BACKEND_DYNAMIC": 2,
+      "USB_BACKEND_DARWIN_IOKIT": 3,
+      "USB_BACKEND_WINDOWS_VBOXUSB": 4
      }
     },
     "OpenConnectStatusUpdate": {
      "fields": {
       "endpoints": {
        "rule": "repeated",
-       "type": ".daemon.OpenConnectEndpointStatus",
+       "type": "OpenConnectEndpointStatus",
        "id": 1
       }
      }
@@ -1641,7 +1931,7 @@
        "id": 3
       },
       "authChallenge": {
-       "type": ".daemon.OpenConnectAuthChallenge",
+       "type": "OpenConnectAuthChallenge",
        "id": 4
       },
       "error": {
@@ -1649,7 +1939,7 @@
        "id": 5
       },
       "tunnelInfo": {
-       "type": ".daemon.OpenConnectTunnelInfo",
+       "type": "OpenConnectTunnelInfo",
        "id": 6
       }
      }
@@ -1720,62 +2010,12 @@
        "id": 4
       },
       "form": {
-       "type": ".daemon.OpenConnectAuthForm",
+       "type": "VPNAuthForm",
        "id": 5
       },
       "browser": {
-       "type": ".daemon.OpenConnectBrowserRequest",
+       "type": "OpenConnectBrowserRequest",
        "id": 6
-      }
-     }
-    },
-    "OpenConnectAuthForm": {
-     "fields": {
-      "fields": {
-       "rule": "repeated",
-       "type": ".daemon.OpenConnectAuthFormField",
-       "id": 1
-      }
-     }
-    },
-    "OpenConnectAuthFormField": {
-     "fields": {
-      "submissionKey": {
-       "type": "string",
-       "id": 1
-      },
-      "name": {
-       "type": "string",
-       "id": 2
-      },
-      "label": {
-       "type": "string",
-       "id": 3
-      },
-      "kind": {
-       "type": "string",
-       "id": 4
-      },
-      "value": {
-       "type": "string",
-       "id": 5
-      },
-      "options": {
-       "rule": "repeated",
-       "type": ".daemon.OpenConnectAuthFormChoice",
-       "id": 6
-      }
-     }
-    },
-    "OpenConnectAuthFormChoice": {
-     "fields": {
-      "value": {
-       "type": "string",
-       "id": 1
-      },
-      "label": {
-       "type": "string",
-       "id": 2
       }
      }
     },
@@ -1815,123 +2055,11 @@
       }
      }
     },
-    "OpenConnectBrowserCookie": {
-     "fields": {
-      "name": {
-       "type": "string",
-       "id": 1
-      },
-      "value": {
-       "type": "string",
-       "id": 2
-      }
-     }
-    },
-    "OpenConnectBrowserHeader": {
-     "fields": {
-      "name": {
-       "type": "string",
-       "id": 1
-      },
-      "values": {
-       "rule": "repeated",
-       "type": "string",
-       "id": 2
-      }
-     }
-    },
-    "OpenConnectAuthFormResponse": {
-     "options": {
-      "map_entry": true
-     },
-     "fields": {
-      "values": {
-       "rule": "repeated",
-       "type": ".daemon.OpenConnectAuthFormResponse.ValuesEntry",
-       "id": 1
-      }
-     },
-     "nested": {
-      "ValuesEntry": {
-       "options": {
-        "map_entry": true
-       },
-       "fields": {
-        "key": {
-         "type": "string",
-         "id": 1
-        },
-        "value": {
-         "type": "string",
-         "id": 2
-        }
-       }
-      }
-     }
-    },
-    "OpenConnectBrowserResult": {
-     "fields": {
-      "finalURL": {
-       "type": "string",
-       "id": 1
-      },
-      "cookies": {
-       "rule": "repeated",
-       "type": ".daemon.OpenConnectBrowserCookie",
-       "id": 2
-      },
-      "headers": {
-       "rule": "repeated",
-       "type": ".daemon.OpenConnectBrowserHeader",
-       "id": 3
-      }
-     }
-    },
-    "OpenConnectAuthResponseSubmission": {
-     "oneofs": {
-      "response": {
-       "oneof": [
-        "form",
-        "browser"
-       ]
-      }
-     },
-     "fields": {
-      "endpointTag": {
-       "type": "string",
-       "id": 1
-      },
-      "challengeID": {
-       "type": "string",
-       "id": 2
-      },
-      "form": {
-       "type": ".daemon.OpenConnectAuthFormResponse",
-       "id": 3
-      },
-      "browser": {
-       "type": ".daemon.OpenConnectBrowserResult",
-       "id": 4
-      }
-     }
-    },
-    "OpenConnectAuthChallengeCancel": {
-     "fields": {
-      "endpointTag": {
-       "type": "string",
-       "id": 1
-      },
-      "challengeID": {
-       "type": "string",
-       "id": 2
-      }
-     }
-    },
     "OpenVPNStatusUpdate": {
      "fields": {
       "endpoints": {
        "rule": "repeated",
-       "type": ".daemon.OpenVPNEndpointStatus",
+       "type": "OpenVPNEndpointStatus",
        "id": 1
       }
      }
@@ -1951,7 +2079,7 @@
        "id": 3
       },
       "challenge": {
-       "type": ".daemon.OpenVPNChallenge",
+       "type": "OpenVPNChallenge",
        "id": 4
       },
       "error": {
@@ -1959,7 +2087,7 @@
        "id": 5
       },
       "tunnelInfo": {
-       "type": ".daemon.OpenVPNTunnelInfo",
+       "type": "OpenVPNTunnelInfo",
        "id": 6
       }
      }
@@ -2005,7 +2133,7 @@
      "reserved": [
       [
        2,
-       3
+       2
       ]
      ]
     },
@@ -2073,7 +2201,420 @@
       }
      }
     },
-    "OpenVPNChallengeCancel": {
+    "VPNStatusUpdate": {
+     "fields": {
+      "endpoints": {
+       "rule": "repeated",
+       "type": "VPNEndpointStatus",
+       "id": 1
+      }
+     }
+    },
+    "VPNEndpointStatus": {
+     "fields": {
+      "endpointTag": {
+       "type": "string",
+       "id": 1
+      },
+      "endpointType": {
+       "type": "string",
+       "id": 2
+      },
+      "protocolName": {
+       "type": "string",
+       "id": 3
+      },
+      "state": {
+       "type": "string",
+       "id": 4
+      },
+      "stateText": {
+       "type": "string",
+       "id": 5
+      },
+      "error": {
+       "type": "string",
+       "id": 6
+      },
+      "lastError": {
+       "type": "string",
+       "id": 7
+      },
+      "tunnelInfo": {
+       "type": "VPNTunnelInfo",
+       "id": 8
+      },
+      "authChallenge": {
+       "type": "VPNAuthChallenge",
+       "id": 9
+      }
+     }
+    },
+    "VPNTunnelInfo": {
+     "fields": {
+      "server": {
+       "type": "string",
+       "id": 1
+      },
+      "transport": {
+       "type": "string",
+       "id": 2
+      },
+      "network": {
+       "type": "string",
+       "id": 3
+      },
+      "flavor": {
+       "type": "string",
+       "id": 4
+      },
+      "cipher": {
+       "type": "string",
+       "id": 5
+      },
+      "authMethod": {
+       "type": "string",
+       "id": 6
+      },
+      "localAddress": {
+       "type": "string",
+       "id": 7
+      },
+      "remoteAddress": {
+       "type": "string",
+       "id": 8
+      },
+      "ipv4": {
+       "rule": "repeated",
+       "type": "string",
+       "id": 9
+      },
+      "ipv6": {
+       "rule": "repeated",
+       "type": "string",
+       "id": 10
+      },
+      "dns": {
+       "rule": "repeated",
+       "type": "string",
+       "id": 11
+      },
+      "mtu": {
+       "type": "uint32",
+       "id": 12
+      },
+      "connectedSince": {
+       "type": "int64",
+       "id": 13
+      }
+     }
+    },
+    "VPNAuthChallenge": {
+     "oneofs": {
+      "challenge": {
+       "oneof": [
+        "form",
+        "browser",
+        "links"
+       ]
+      }
+     },
+     "fields": {
+      "id": {
+       "type": "string",
+       "id": 1
+      },
+      "banner": {
+       "type": "string",
+       "id": 2
+      },
+      "message": {
+       "type": "string",
+       "id": 3
+      },
+      "error": {
+       "type": "string",
+       "id": 4
+      },
+      "form": {
+       "type": "VPNAuthForm",
+       "id": 5
+      },
+      "browser": {
+       "type": "VPNBrowserRequest",
+       "id": 6
+      },
+      "links": {
+       "type": "VPNAuthLinks",
+       "id": 13
+      },
+      "openURL": {
+       "type": "string",
+       "id": 7,
+       "options": {
+        "deprecated": true
+       }
+      },
+      "deadline": {
+       "type": "int64",
+       "id": 8
+      },
+      "username": {
+       "type": "string",
+       "id": 9
+      }
+     },
+     "reserved": [
+      [
+       10,
+       12
+      ]
+     ]
+    },
+    "VPNAuthLinks": {
+     "fields": {
+      "urls": {
+       "rule": "repeated",
+       "type": "VPNAuthURL",
+       "id": 1
+      },
+      "canRequestDeviceCode": {
+       "type": "bool",
+       "id": 2
+      }
+     }
+    },
+    "VPNAuthURL": {
+     "fields": {
+      "url": {
+       "type": "string",
+       "id": 1
+      },
+      "local": {
+       "type": "bool",
+       "id": 2
+      },
+      "code": {
+       "type": "string",
+       "id": 3
+      },
+      "deadline": {
+       "type": "int64",
+       "id": 4
+      }
+     }
+    },
+    "VPNAuthForm": {
+     "fields": {
+      "fields": {
+       "rule": "repeated",
+       "type": "VPNAuthFormField",
+       "id": 1
+      }
+     }
+    },
+    "VPNAuthFormField": {
+     "fields": {
+      "submissionKey": {
+       "type": "string",
+       "id": 1
+      },
+      "name": {
+       "type": "string",
+       "id": 2
+      },
+      "label": {
+       "type": "string",
+       "id": 3
+      },
+      "kind": {
+       "type": "string",
+       "id": 4
+      },
+      "value": {
+       "type": "string",
+       "id": 5
+      },
+      "options": {
+       "rule": "repeated",
+       "type": "VPNAuthFormChoice",
+       "id": 6
+      }
+     }
+    },
+    "VPNAuthFormChoice": {
+     "fields": {
+      "value": {
+       "type": "string",
+       "id": 1
+      },
+      "label": {
+       "type": "string",
+       "id": 2
+      }
+     }
+    },
+    "VPNBrowserRequest": {
+     "oneofs": {
+      "mode": {
+       "oneof": [
+        "callback",
+        "cookies",
+        "headers"
+       ]
+      }
+     },
+     "fields": {
+      "url": {
+       "type": "string",
+       "id": 1
+      },
+      "storageID": {
+       "type": "string",
+       "id": 2
+      },
+      "callback": {
+       "type": "VPNBrowserCallback",
+       "id": 3
+      },
+      "cookies": {
+       "type": "VPNBrowserCookies",
+       "id": 4
+      },
+      "headers": {
+       "type": "VPNBrowserHeaders",
+       "id": 5
+      }
+     }
+    },
+    "VPNBrowserCallback": {
+     "fields": {
+      "prefixes": {
+       "rule": "repeated",
+       "type": "string",
+       "id": 1
+      }
+     }
+    },
+    "VPNBrowserCookies": {
+     "fields": {
+      "finalURL": {
+       "type": "string",
+       "id": 1
+      },
+      "names": {
+       "rule": "repeated",
+       "type": "string",
+       "id": 2
+      },
+      "earlyNames": {
+       "rule": "repeated",
+       "type": "string",
+       "id": 3
+      }
+     }
+    },
+    "VPNBrowserHeaders": {
+     "fields": {
+      "required": {
+       "rule": "repeated",
+       "type": "string",
+       "id": 1
+      },
+      "alternatives": {
+       "rule": "repeated",
+       "type": "string",
+       "id": 2
+      }
+     }
+    },
+    "VPNBrowserCookie": {
+     "fields": {
+      "name": {
+       "type": "string",
+       "id": 1
+      },
+      "value": {
+       "type": "string",
+       "id": 2
+      }
+     }
+    },
+    "VPNBrowserHeader": {
+     "fields": {
+      "name": {
+       "type": "string",
+       "id": 1
+      },
+      "values": {
+       "rule": "repeated",
+       "type": "string",
+       "id": 2
+      }
+     }
+    },
+    "VPNAuthFormResponse": {
+     "fields": {
+      "values": {
+       "keyType": "string",
+       "type": "string",
+       "id": 1
+      }
+     }
+    },
+    "VPNBrowserResult": {
+     "fields": {
+      "finalURL": {
+       "type": "string",
+       "id": 1
+      },
+      "cookies": {
+       "rule": "repeated",
+       "type": "VPNBrowserCookie",
+       "id": 2
+      },
+      "headers": {
+       "rule": "repeated",
+       "type": "VPNBrowserHeader",
+       "id": 3
+      }
+     }
+    },
+    "VPNAuthResponseSubmission": {
+     "oneofs": {
+      "response": {
+       "oneof": [
+        "form",
+        "browser"
+       ]
+      }
+     },
+     "fields": {
+      "endpointTag": {
+       "type": "string",
+       "id": 1
+      },
+      "challengeID": {
+       "type": "string",
+       "id": 2
+      },
+      "form": {
+       "type": "VPNAuthFormResponse",
+       "id": 3
+      },
+      "browser": {
+       "type": "VPNBrowserResult",
+       "id": 4
+      }
+     },
+     "reserved": [
+      [
+       5,
+       5
+      ]
+     ]
+    },
+    "VPNAuthTarget": {
      "fields": {
       "endpointTag": {
        "type": "string",
@@ -2096,11 +2637,11 @@
      },
      "fields": {
       "send": {
-       "type": ".daemon.Notification",
+       "type": "Notification",
        "id": 1
       },
       "cancel": {
-       "type": ".daemon.NotificationCancel",
+       "type": "NotificationCancel",
        "id": 2
       }
      }
@@ -2149,274 +2690,295 @@
       }
      }
     },
-    "LogLevel": {
-     "values": {
-      "PANIC": 0,
-      "FATAL": 1,
-      "ERROR": 2,
-      "WARN": 3,
-      "INFO": 4,
-      "DEBUG": 5,
-      "TRACE": 6
+    "NetBirdStatusRequest": {
+     "fields": {
+      "endpointTag": {
+       "type": "string",
+       "id": 1
+      }
      }
     },
-    "ConnectionEventType": {
-     "values": {
-      "CONNECTION_EVENT_NEW": 0,
-      "CONNECTION_EVENT_UPDATE": 1,
-      "CONNECTION_EVENT_CLOSED": 2
+    "NetBirdEndpointStatus": {
+     "fields": {
+      "status": {
+       "type": "VPNEndpointStatus",
+       "id": 1
+      },
+      "self": {
+       "type": "NetBirdPeer",
+       "id": 2
+      },
+      "peers": {
+       "rule": "repeated",
+       "type": "NetBirdPeer",
+       "id": 3
+      },
+      "exitNode": {
+       "type": "NetBirdExitNodeStatus",
+       "id": 4
+      },
+      "exitNodes": {
+       "rule": "repeated",
+       "type": "NetBirdNetwork",
+       "id": 5
+      },
+      "networks": {
+       "rule": "repeated",
+       "type": "NetBirdNetwork",
+       "id": 6
+      },
+      "registered": {
+       "type": "bool",
+       "id": 7
+      }
      }
     },
-    "USBDeviceState": {
-     "values": {
-      "USB_DEVICE_STATE_IDLE": 0,
-      "USB_DEVICE_STATE_ATTACHED": 1,
-      "USB_DEVICE_STATE_UNAVAILABLE": 2
+    "NetBirdPeer": {
+     "fields": {
+      "publicKey": {
+       "type": "string",
+       "id": 1
+      },
+      "hostName": {
+       "type": "string",
+       "id": 2
+      },
+      "fqdn": {
+       "type": "string",
+       "id": 3
+      },
+      "agentVersion": {
+       "type": "string",
+       "id": 4
+      },
+      "netBirdIPs": {
+       "rule": "repeated",
+       "type": "string",
+       "id": 5
+      },
+      "connection": {
+       "type": "string",
+       "id": 6
+      },
+      "relayed": {
+       "type": "bool",
+       "id": 7
+      },
+      "endpoint": {
+       "type": "string",
+       "id": 8
+      },
+      "relayServer": {
+       "type": "string",
+       "id": 9
+      },
+      "expired": {
+       "type": "bool",
+       "id": 10
+      },
+      "exitNode": {
+       "type": "bool",
+       "id": 11
+      },
+      "exitNodeOption": {
+       "type": "bool",
+       "id": 12
+      },
+      "rxBytes": {
+       "type": "int64",
+       "id": 13
+      },
+      "txBytes": {
+       "type": "int64",
+       "id": 14
+      }
      }
     },
-    "USBBackend": {
-     "values": {
-      "USB_BACKEND_UNSPECIFIED": 0,
-      "USB_BACKEND_LINUX_SYSFS": 1,
-      "USB_BACKEND_DYNAMIC": 2,
-      "USB_BACKEND_DARWIN_IOKIT": 3,
-      "USB_BACKEND_WINDOWS_VBOXUSB": 4
+    "NetBirdExitNodeSelection": {
+     "fields": {
+      "mode": {
+       "type": "string",
+       "id": 1
+      },
+      "networkID": {
+       "type": "string",
+       "id": 2
+      },
+      "publicKey": {
+       "type": "string",
+       "id": 3
+      }
      }
     },
-    "StartedService": {
-     "methods": {
-      "GetVersion": {
-       "requestType": ".google.protobuf.Empty",
-       "responseType": ".daemon.Version",
-       "options": {}
+    "NetBirdExitNodeStatus": {
+     "fields": {
+      "selection": {
+       "type": "NetBirdExitNodeSelection",
+       "id": 1
       },
-      "SubscribeServiceStatus": {
-       "requestType": ".google.protobuf.Empty",
-       "responseType": ".daemon.ServiceStatus",
-       "responseStream": true,
-       "options": {}
+      "defaultExitNode": {
+       "type": "string",
+       "id": 2
       },
-      "SubscribeLog": {
-       "requestType": ".google.protobuf.Empty",
-       "responseType": ".daemon.Log",
-       "responseStream": true,
-       "options": {}
+      "ipv4": {
+       "type": "NetBirdActiveExitNode",
+       "id": 3
       },
-      "GetDefaultLogLevel": {
-       "requestType": ".google.protobuf.Empty",
-       "responseType": ".daemon.DefaultLogLevel",
-       "options": {}
+      "ipv6": {
+       "type": "NetBirdActiveExitNode",
+       "id": 4
       },
-      "ClearLogs": {
-       "requestType": ".google.protobuf.Empty",
-       "responseType": ".google.protobuf.Empty",
-       "options": {}
+      "error": {
+       "type": "string",
+       "id": 5
+      }
+     }
+    },
+    "NetBirdActiveExitNode": {
+     "fields": {
+      "networkID": {
+       "type": "string",
+       "id": 1
       },
-      "SubscribeStatus": {
-       "requestType": ".daemon.SubscribeStatusRequest",
-       "responseType": ".daemon.Status",
-       "responseStream": true,
-       "options": {}
+      "publicKey": {
+       "type": "string",
+       "id": 2
+      }
+     }
+    },
+    "NetBirdNetwork": {
+     "fields": {
+      "id": {
+       "type": "string",
+       "id": 1
       },
-      "SubscribeGroups": {
-       "requestType": ".google.protobuf.Empty",
-       "responseType": ".daemon.Groups",
-       "responseStream": true,
-       "options": {}
+      "enabled": {
+       "type": "bool",
+       "id": 2
       },
-      "GetClashModeStatus": {
-       "requestType": ".google.protobuf.Empty",
-       "responseType": ".daemon.ClashModeStatus",
-       "options": {}
+      "routes": {
+       "rule": "repeated",
+       "type": "NetBirdNetworkRoute",
+       "id": 3
+      }
+     }
+    },
+    "NetBirdNetworkRoute": {
+     "fields": {
+      "prefix": {
+       "type": "string",
+       "id": 1
       },
-      "SubscribeClashMode": {
-       "requestType": ".google.protobuf.Empty",
-       "responseType": ".daemon.ClashMode",
-       "responseStream": true,
-       "options": {}
+      "domains": {
+       "rule": "repeated",
+       "type": "string",
+       "id": 2
       },
-      "SetClashMode": {
-       "requestType": ".daemon.ClashMode",
-       "responseType": ".google.protobuf.Empty",
-       "options": {}
+      "addresses": {
+       "rule": "repeated",
+       "type": "string",
+       "id": 3
       },
-      "URLTest": {
-       "requestType": ".daemon.URLTestRequest",
-       "responseType": ".google.protobuf.Empty",
-       "options": {}
+      "peers": {
+       "rule": "repeated",
+       "type": "string",
+       "id": 4
       },
-      "SelectOutbound": {
-       "requestType": ".daemon.SelectOutboundRequest",
-       "responseType": ".google.protobuf.Empty",
-       "options": {}
+      "activePeer": {
+       "type": "string",
+       "id": 5
+      }
+     }
+    },
+    "NetBirdPingRequest": {
+     "fields": {
+      "endpointTag": {
+       "type": "string",
+       "id": 1
       },
-      "SetGroupExpand": {
-       "requestType": ".daemon.SetGroupExpandRequest",
-       "responseType": ".google.protobuf.Empty",
-       "options": {}
+      "publicKey": {
+       "type": "string",
+       "id": 2
+      }
+     }
+    },
+    "NetBirdPingResponse": {
+     "fields": {
+      "latencyMs": {
+       "type": "double",
+       "id": 1
       },
-      "SubscribeConnections": {
-       "requestType": ".daemon.SubscribeConnectionsRequest",
-       "responseType": ".daemon.ConnectionEvents",
-       "responseStream": true,
-       "options": {}
+      "isDirect": {
+       "type": "bool",
+       "id": 2
       },
-      "CloseConnection": {
-       "requestType": ".daemon.CloseConnectionRequest",
-       "responseType": ".google.protobuf.Empty",
-       "options": {}
+      "endpoint": {
+       "type": "string",
+       "id": 3
       },
-      "CloseAllConnections": {
-       "requestType": ".google.protobuf.Empty",
-       "responseType": ".google.protobuf.Empty",
-       "options": {}
+      "relayServer": {
+       "type": "string",
+       "id": 4
       },
-      "GetDeprecatedWarnings": {
-       "requestType": ".google.protobuf.Empty",
-       "responseType": ".daemon.DeprecatedWarnings",
-       "options": {}
+      "error": {
+       "type": "string",
+       "id": 5
+      }
+     }
+    },
+    "SetNetBirdExitNodeRequest": {
+     "fields": {
+      "endpointTag": {
+       "type": "string",
+       "id": 1
       },
-      "GetStartedAt": {
-       "requestType": ".google.protobuf.Empty",
-       "responseType": ".daemon.StartedAt",
-       "options": {}
+      "selection": {
+       "type": "NetBirdExitNodeSelection",
+       "id": 2
+      }
+     }
+    },
+    "SetNetBirdNetworksRequest": {
+     "fields": {
+      "endpointTag": {
+       "type": "string",
+       "id": 1
       },
-      "SubscribeOutbounds": {
-       "requestType": ".google.protobuf.Empty",
-       "responseType": ".daemon.OutboundList",
-       "responseStream": true,
-       "options": {}
+      "networkIDs": {
+       "rule": "repeated",
+       "type": "string",
+       "id": 2
       },
-      "StartNetworkQualityTest": {
-       "requestType": ".daemon.NetworkQualityTestRequest",
-       "responseType": ".daemon.NetworkQualityTestProgress",
-       "responseStream": true,
-       "options": {}
-      },
-      "StartSTUNTest": {
-       "requestType": ".daemon.STUNTestRequest",
-       "responseType": ".daemon.STUNTestProgress",
-       "responseStream": true,
-       "options": {}
-      },
-      "SubscribeTailscaleStatus": {
-       "requestType": ".google.protobuf.Empty",
-       "responseType": ".daemon.TailscaleStatusUpdate",
-       "responseStream": true,
-       "options": {}
-      },
-      "StartTailscalePing": {
-       "requestType": ".daemon.TailscalePingRequest",
-       "responseType": ".daemon.TailscalePingResponse",
-       "responseStream": true,
-       "options": {}
-      },
-      "SetTailscaleExitNode": {
-       "requestType": ".daemon.SetTailscaleExitNodeRequest",
-       "responseType": ".google.protobuf.Empty",
-       "options": {}
-      },
-      "TailscaleLogout": {
-       "requestType": ".daemon.TailscaleLogoutRequest",
-       "responseType": ".google.protobuf.Empty",
-       "options": {}
-      },
-      "GetTailscaleCertificate": {
-       "requestType": ".daemon.TailscaleCertificateRequest",
-       "responseType": ".daemon.TailscaleCertificate",
-       "options": {}
-      },
-      "StartTailscaleSSHSession": {
-       "requestType": ".daemon.TailscaleSSHClientMessage",
-       "requestStream": true,
-       "responseType": ".daemon.TailscaleSSHServerMessage",
-       "responseStream": true,
-       "options": {}
-      },
-      "SubscribeTaildropInbox": {
-       "requestType": ".daemon.SubscribeTaildropInboxRequest",
-       "responseType": ".daemon.TaildropInbox",
-       "responseStream": true,
-       "options": {}
-      },
-      "MarkTaildropInboxRead": {
-       "requestType": ".daemon.MarkTaildropInboxReadRequest",
-       "responseType": ".google.protobuf.Empty",
-       "options": {}
-      },
-      "SendTaildropFiles": {
-       "requestType": ".daemon.TaildropSendClientMessage",
-       "requestStream": true,
-       "responseType": ".daemon.TaildropSendServerMessage",
-       "responseStream": true,
-       "options": {}
-      },
-      "DownloadTaildropFile": {
-       "requestType": ".daemon.DownloadTaildropFileRequest",
-       "responseType": ".daemon.DownloadTaildropFileChunk",
-       "responseStream": true,
-       "options": {}
-      },
-      "DeleteTaildropFile": {
-       "requestType": ".daemon.DeleteTaildropFileRequest",
-       "responseType": ".google.protobuf.Empty",
-       "options": {}
-      },
-      "CancelTaildropReceiving": {
-       "requestType": ".daemon.CancelTaildropReceivingRequest",
-       "responseType": ".google.protobuf.Empty",
-       "options": {}
-      },
-      "ProvideUSBDevices": {
-       "requestType": ".daemon.USBProviderMessage",
-       "requestStream": true,
-       "responseType": ".daemon.USBServerMessage",
-       "responseStream": true,
-       "options": {}
-      },
-      "SubscribeUSBIPServerStatus": {
-       "requestType": ".google.protobuf.Empty",
-       "responseType": ".daemon.USBIPServerStatusUpdate",
-       "responseStream": true,
-       "options": {}
-      },
-      "SubscribeOpenConnectStatus": {
-       "requestType": ".google.protobuf.Empty",
-       "responseType": ".daemon.OpenConnectStatusUpdate",
-       "responseStream": true,
-       "options": {}
-      },
-      "SubmitOpenConnectAuthResponse": {
-       "requestType": ".daemon.OpenConnectAuthResponseSubmission",
-       "responseType": ".google.protobuf.Empty",
-       "options": {}
-      },
-      "CancelOpenConnectAuthChallenge": {
-       "requestType": ".daemon.OpenConnectAuthChallengeCancel",
-       "responseType": ".google.protobuf.Empty",
-       "options": {}
-      },
-      "SubscribeOpenVPNStatus": {
-       "requestType": ".google.protobuf.Empty",
-       "responseType": ".daemon.OpenVPNStatusUpdate",
-       "responseStream": true,
-       "options": {}
-      },
-      "SubmitOpenVPNChallengeResponse": {
-       "requestType": ".daemon.OpenVPNChallengeSubmission",
-       "responseType": ".google.protobuf.Empty",
-       "options": {}
-      },
-      "CancelOpenVPNChallenge": {
-       "requestType": ".daemon.OpenVPNChallengeCancel",
-       "responseType": ".google.protobuf.Empty",
-       "options": {}
-      },
-      "SubscribeNotifications": {
-       "requestType": ".google.protobuf.Empty",
-       "responseType": ".daemon.NotificationEvent",
-       "responseStream": true,
-       "options": {}
+      "enabled": {
+       "type": "bool",
+       "id": 3
+      }
+     }
+    },
+    "NetBirdLoginRequest": {
+     "fields": {
+      "endpointTag": {
+       "type": "string",
+       "id": 1
+      }
+     }
+    },
+    "NetBirdLogoutRequest": {
+     "fields": {
+      "endpointTag": {
+       "type": "string",
+       "id": 1
+      }
+     }
+    }
+   }
+  },
+  "google": {
+   "nested": {
+    "protobuf": {
+     "nested": {
+      "Empty": {
+       "fields": {}
       }
      }
     }

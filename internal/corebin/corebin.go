@@ -149,6 +149,54 @@ func Schema() (string, error) {
 	return string(out), nil
 }
 
+// TailcatKeypair is the output of `sing-box generate tailcat-keypair` (sing-box 1.15+).
+type TailcatKeypair struct {
+	PrivateKey   string `json:"privateKey"`
+	PublicKey    string `json:"publicKey"`
+	DiscoKey     string `json:"discoKey"`
+	PreSharedKey string `json:"preSharedKey"`
+	// Address is the peer's unique local address (fd7a:… like Tailscale's).
+	Address string `json:"address"`
+}
+
+var tailcatFieldPattern = regexp.MustCompile(`(?m)^([A-Za-z]+):\s*(\S+)\s*$`)
+
+// GenerateTailcatKeypair runs `sing-box generate tailcat-keypair` and parses its output.
+func GenerateTailcatKeypair() (*TailcatKeypair, error) {
+	binary, err := Binary()
+	if err != nil {
+		return nil, err
+	}
+	if _, err := os.Stat(binary); err != nil {
+		return nil, errors.New("sing-box is not installed")
+	}
+	out, err := run(15*time.Second, binary, "generate", "tailcat-keypair")
+	if err != nil {
+		//sing-box < 1.15 does not know the command; its output says so.
+		if msg := strings.TrimSpace(out); msg != "" {
+			return nil, errors.New(msg)
+		}
+		return nil, err
+	}
+	keypair := &TailcatKeypair{}
+	fields := map[string]*string{
+		"PrivateKey":   &keypair.PrivateKey,
+		"PublicKey":    &keypair.PublicKey,
+		"DiscoKey":     &keypair.DiscoKey,
+		"PreSharedKey": &keypair.PreSharedKey,
+		"Address":      &keypair.Address,
+	}
+	for _, match := range tailcatFieldPattern.FindAllStringSubmatch(out, -1) {
+		if field, ok := fields[match[1]]; ok {
+			*field = match[2]
+		}
+	}
+	if keypair.PrivateKey == "" {
+		return nil, fmt.Errorf("unexpected output from tailcat-keypair: %s", strings.TrimSpace(out))
+	}
+	return keypair, nil
+}
+
 // ReleaseAssetName is the GitHub release asset for this OS and CPU,
 // e.g. sing-box-1.14.4-windows-amd64.zip.
 func ReleaseAssetName(version string) string {

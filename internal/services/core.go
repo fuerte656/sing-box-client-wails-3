@@ -119,6 +119,12 @@ func (CoreBinaryService) Schema() (string, error) {
 	return corebin.Schema()
 }
 
+// GenerateTailcatKeypair runs `sing-box generate tailcat-keypair` (sing-box 1.15+): a fresh
+// Tailcat identity whose private key goes into the profile, public key to the peers.
+func (CoreBinaryService) GenerateTailcatKeypair() (*corebin.TailcatKeypair, error) {
+	return corebin.GenerateTailcatKeypair()
+}
+
 // ReleaseAssetName is the release asset for this OS and CPU, e.g. sing-box-1.14.4-windows-amd64.zip.
 func (CoreBinaryService) ReleaseAssetName(version string) string {
 	return corebin.ReleaseAssetName(version)

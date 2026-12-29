@@ -38,13 +38,42 @@
       } @else {
         <div class="field-label">Template</div>
         <mat-selection-list class="templates" [multiple]="false">
-          @for (t of templates; track t.kind) {
+          @for (t of templates(); track t.kind) {
             <mat-list-option [value]="t.kind" [selected]="template() === t.kind" (click)="template.set(t.kind)">
               <span matListItemTitle>{{ t.name }}</span>
               <span matListItemLine class="muted">{{ t.description }}</span>
             </mat-list-option>
           }
         </mat-selection-list>
+
+        @if (protocolTypes().length && type() === 'local' && source() === 'create') {
+          <h2 class="section-title">Start from a protocol</h2>
+          <p class="muted">
+            A skeleton for any type the installed sing-box supports — the editor completes its
+            fields. Overrides the template above.
+          </p>
+          <div class="wizard">
+            <div class="pair">
+              <mat-form-field appearance="outline">
+                <mat-label>Category</mat-label>
+                <mat-select [value]="protocolCategory()" (valueChange)="protocolCategory.set($event)">
+                  <mat-option value="inbounds">Inbound</mat-option>
+                  <mat-option value="outbounds">Outbound</mat-option>
+                  <mat-option value="endpoints">Endpoint</mat-option>
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="grow">
+                <mat-label>Protocol</mat-label>
+                <mat-select [value]="protocolType()" (valueChange)="protocolType.set($event)">
+                  <mat-option value="">None</mat-option>
+                  @for (t of protocolTypesForCategory(); track t.type) {
+                    <mat-option [value]="t.type">{{ t.type }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            </div>
+          </div>
+        }
 
         @if (template() === 'hysteria2') {
           <h2 class="section-title">Hysteria2</h2>
@@ -172,6 +201,63 @@
               <input matInput [formField]="form.snellPsk" />
               <mat-hint>Optional; leave empty to run without a pre-shared key.</mat-hint>
             </mat-form-field>
+          </div>
+        } @else if (template() === 'netbird') {
+          <h2 class="section-title">NetBird</h2>
+          <div class="wizard">
+            <mat-form-field appearance="outline">
+              <mat-label>Setup key</mat-label>
+              <input matInput [formField]="form.nbSetupKey" />
+              <mat-hint>From the NetBird dashboard (Settings → Setup keys); it registers this peer.</mat-hint>
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Management URL</mat-label>
+              <input matInput [formField]="form.nbManagementUrl" placeholder="https://api.netbird.io:443" />
+              <mat-hint>Optional; the NetBird cloud when empty, your server's URL for self-hosted.</mat-hint>
+            </mat-form-field>
+            <div class="pair">
+              <mat-form-field appearance="outline">
+                <mat-label>Hostname</mat-label>
+                <input matInput [formField]="form.nbHostname" />
+                <mat-hint>Optional; this device's name in the mesh.</mat-hint>
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Exit node</mat-label>
+                <input matInput [formField]="form.nbExitNode" />
+                <mat-hint>Optional; network ID, name, IP or public key.</mat-hint>
+              </mat-form-field>
+            </div>
+          </div>
+        } @else if (template() === 'tailcat') {
+          <h2 class="section-title">Tailcat</h2>
+          <div class="wizard">
+            <div class="pair">
+              <mat-form-field appearance="outline" class="grow">
+                <mat-label>Private key (this peer)</mat-label>
+                <input matInput [formField]="form.tcPrivateKey" />
+              </mat-form-field>
+              <button mat-stroked-button [disabled]="generatingKey()" (click)="generateTailcatKey()" matTooltip="sing-box generate tailcat-keypair">
+                <mat-icon>key</mat-icon>
+                Generate
+              </button>
+            </div>
+            <mat-form-field appearance="outline">
+              <mat-label>Public key of the peer to connect to</mat-label>
+              <input matInput [formField]="form.tcServerPublicKey" />
+              <mat-hint>Its private key stays on that peer; share public keys both ways.</mat-hint>
+            </mat-form-field>
+            <div class="pair">
+              <mat-form-field appearance="outline">
+                <mat-label>Pre-shared key</mat-label>
+                <input matInput [formField]="form.tcPsk" />
+                <mat-hint>Optional; identical on both peers.</mat-hint>
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Peer discovery key</mat-label>
+                <input matInput [formField]="form.tcDiscoKey" />
+                <mat-hint>Optional; the peer's DiscoKey.</mat-hint>
+              </mat-form-field>
+            </div>
           </div>
         }
       }

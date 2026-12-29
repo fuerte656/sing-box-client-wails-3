@@ -8,7 +8,11 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
+
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as corebin$0 from "../corebin/models.js";
 
 /**
  * BinaryPath is the native path of the sing-box executable (it may not exist yet).
@@ -29,6 +33,16 @@ export function Check(content: string): $CancellablePromise<string> {
  */
 export function CoreDir(): $CancellablePromise<string> {
     return $Call.ByID(2619726555);
+}
+
+/**
+ * GenerateTailcatKeypair runs `sing-box generate tailcat-keypair` (sing-box 1.15+): a fresh
+ * Tailcat identity whose private key goes into the profile, public key to the peers.
+ */
+export function GenerateTailcatKeypair(): $CancellablePromise<corebin$0.TailcatKeypair | null> {
+    return $Call.ByID(884853089).then(($result: any) => {
+        return $$createType1($result);
+    });
 }
 
 /**
@@ -70,3 +84,7 @@ export function Schema(): $CancellablePromise<string> {
 export function Version(): $CancellablePromise<string> {
     return $Call.ByID(157298625);
 }
+
+// Private type creation functions
+const $$createType0 = corebin$0.TailcatKeypair.createFrom;
+const $$createType1 = $Create.Nullable($$createType0);

@@ -3,7 +3,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { RouterLink } from '@angular/router';
 import { SingBoxService } from '../../core/sing-box.service';
@@ -23,7 +22,6 @@ import { ProfilesCard } from './profiles-card';
     MatButtonToggleModule,
     MatCardModule,
     MatIconModule,
-    MatProgressSpinnerModule,
     MatSlideToggleModule,
     BytesPipe,
     SpeedPipe,
@@ -41,7 +39,6 @@ export class Dashboard {
   readonly settingsService: SettingsService = inject(SettingsService);
 
   readonly running: Signal<boolean> = computed(() => this.singBoxService.status() === 'started');
-  readonly busy: Signal<boolean> = computed(() => this.singBoxService.status() === 'starting' || this.singBoxService.status() === 'stopping');
   readonly cards: Signal<Set<DashboardCard>> = computed(() => new Set(this.settingsService.values().dashboardCards));
 
   async setMode(mode: string): Promise<void> {

@@ -1,11 +1,14 @@
 import { Component, DestroyRef, WritableSignal, Signal, computed, effect, inject } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { AppLifecycleService } from './core/app-lifecycle.service';
 import { TaildropSendService } from './core/daemon/taildrop-send.service';
 import { TaildropService } from './core/daemon/taildrop.service';
@@ -33,15 +36,17 @@ interface NavItem {
     RouterLinkActive,
     MatSidenavModule,
     MatListModule,
+    MatButtonModule,
     MatIconModule,
     MatProgressBarModule,
+    MatProgressSpinnerModule,
     MatTooltipModule,
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
 export class App {
-  private readonly singBoxService: SingBoxService = inject(SingBoxService);
+  readonly singBoxService: SingBoxService = inject(SingBoxService);
   private readonly settingsService: SettingsService = inject(SettingsService);
   private readonly dialogs: Dialogs = inject(Dialogs);
   private readonly router: Router = inject(Router);
@@ -67,6 +72,19 @@ export class App {
         return 'Stopped';
     }
   });
+
+  readonly running: Signal<boolean> = computed(() => this.status() === 'started');
+  readonly busy: Signal<boolean> = computed(() => this.status() === 'starting' || this.status() === 'stopping');
+
+  /** The globally visible start/stop button shows on every screen except Settings. */
+  private readonly navigationUrl: Signal<string> = toSignal(
+    this.router.events.pipe(
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+      map((event) => event.urlAfterRedirects),
+    ),
+    { initialValue: this.router.url },
+  );
+  readonly showServiceButton: Signal<boolean> = computed(() => !this.navigationUrl().startsWith('/settings'));
 
   /** Groups is hidden when the profile has no selector/urltest outbounds, except for GLOBAL in global mode. */
   private readonly showGroups: Signal<boolean> = computed(

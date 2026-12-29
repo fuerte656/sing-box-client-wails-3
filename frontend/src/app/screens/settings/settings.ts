@@ -100,11 +100,11 @@ export class Settings {
     }
   }
 
-  /** Fetches the latest production release and installs it when it is newer (or nothing is installed). */
+  /** Fetches the latest release (prereleases too when the setting says so) and installs it when it is newer. */
   async updateCore(): Promise<void> {
     let release: LatestRelease;
     try {
-      release = await this.coreBinaryService.latestRelease();
+      release = await this.coreBinaryService.latestRelease(this.settingsService.get('corePrereleases'));
       this.latest.set(release);
     } catch (e) {
       await this.dialogs.error('Failed to check for updates', e);
@@ -112,6 +112,7 @@ export class Settings {
     }
 
     const installed: string | null = this.coreBinaryService.version();
+    const label: string = release.prerelease ? `${release.version} (prerelease)` : release.version;
     if (installed && compareVersions(release.version, installed) <= 0) {
       const reinstall: boolean = await this.dialogs.confirm({
         title: 'sing-box is up to date',
@@ -122,10 +123,10 @@ export class Settings {
       if (!reinstall) return;
     } else {
       const install: boolean = await this.dialogs.confirm({
-        title: installed ? 'Update sing-box' : 'Install sing-box',
+        title: 'Update sing-box',
         message: installed
-          ? `Update sing-box from ${installed} to ${release.version}?`
-          : `Download sing-box ${release.version} (${release.assetName}) into the data folder?`,
+          ? `Update sing-box from ${installed} to ${label}?`
+          : `Download sing-box ${label} (${release.assetName}) into the data folder?`,
         confirm: installed ? 'Update' : 'Install',
       });
       if (!install) return;

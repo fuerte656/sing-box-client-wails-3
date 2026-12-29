@@ -7,6 +7,9 @@ import { TailscaleStateService } from './tailscale-state.service';
 import { downloadTaildropFile as downloadToFile } from './taildrop-download';
 import {
   DeprecatedWarnings,
+  NetBirdEndpointStatus,
+  NetBirdExitNodeSelection,
+  NetBirdPingResponse,
   NetworkQualityTestProgress,
   NetworkQualityTestRequest,
   OpenConnectAuthResponseSubmission,
@@ -84,6 +87,35 @@ export class DaemonService {
 
   async logout(endpointTag: string): Promise<void> {
     await this.require().unary('TailscaleLogout', { endpointTag });
+  }
+
+  /** Live status of one NetBird endpoint (sing-box 1.15+); ends when `signal` aborts. */
+  subscribeNetBirdStatus(endpointTag: string, onStatus: (status: NetBirdEndpointStatus) => void, signal: AbortSignal) {
+    return this.require().stream<NetBirdEndpointStatus>('SubscribeNetBirdStatus', { endpointTag }, onStatus, signal);
+  }
+
+  /** Continuous ping to one NetBird peer by public key; resolves when the stream ends. */
+  netBirdPing(endpointTag: string, publicKey: string, onResult: (r: NetBirdPingResponse) => void, signal: AbortSignal) {
+    return this.require().stream<NetBirdPingResponse>('StartNetBirdPing', { endpointTag, publicKey }, onResult, signal);
+  }
+
+  /** Chooses the exit node: mode "default", "disabled", "network" (networkID) or "peer" (publicKey). */
+  async setNetBirdExitNode(endpointTag: string, selection: NetBirdExitNodeSelection): Promise<void> {
+    await this.require().unary('SetNetBirdExitNode', { endpointTag, selection });
+  }
+
+  /** Enables or disables the listed networks (site-to-site routes) for this endpoint. */
+  async setNetBirdNetworks(endpointTag: string, networkIDs: string[], enabled: boolean): Promise<void> {
+    await this.require().unary('SetNetBirdNetworks', { endpointTag, networkIDs, enabled });
+  }
+
+  /** Starts the interactive NetBird login (the core opens the browser authentication). */
+  async netBirdLogin(endpointTag: string): Promise<void> {
+    await this.require().unary('NetBirdLogin', { endpointTag });
+  }
+
+  async netBirdLogout(endpointTag: string): Promise<void> {
+    await this.require().unary('NetBirdLogout', { endpointTag });
   }
 
   subscribeTaildropInbox(endpointTag: string, onInbox: (inbox: TaildropInbox) => void, signal: AbortSignal) {

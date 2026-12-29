@@ -47,6 +47,8 @@ export interface AppSettings {
   clashApiPort: number;
   /** Port of the injected sing-box API service (Tools: Tailscale, …) when the profile has none. */
   apiServicePort: number;
+  /** Offer prerelease (beta) sing-box releases in the core update check. */
+  corePrereleases: boolean;
   /** Size of the in-memory log buffer shown on the Log screen. */
   logMaxLines: number;
   dashboardCards: DashboardCard[];
@@ -72,6 +74,7 @@ export class SettingsService extends BaseSettings<AppSettings> {
     systemProxyEnabled: true,
     clashApiPort: 9090,
     apiServicePort: 9091,
+    corePrereleases: false,
     logMaxLines: 3000,
     dashboardCards: ALL_DASHBOARD_CARDS,
     windowBounds: null,

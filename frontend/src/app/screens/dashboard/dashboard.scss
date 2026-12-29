@@ -68,14 +68,3 @@
 .clickable {
   cursor: pointer;
 }
-
-.fab {
-  position: fixed;
-  right: 32px;
-  bottom: 32px;
-
-  &.running {
-    --mat-fab-container-color: var(--mat-sys-error-container);
-    --mat-fab-foreground-color: var(--mat-sys-on-error-container);
-  }
-}

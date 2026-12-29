@@ -39,6 +39,19 @@
             {{ coreBinaryService.version() ? 'Update' : 'Install' }}
           </button>
         </div>
+        <div class="row">
+          <div class="row-text">
+            <span class="row-title">Include prereleases</span>
+            <span class="row-sub muted">
+              Also offer beta cores in update checks — sing-box 1.15 betas bring NetBird, Tailcat,
+              IKEv2, SSTP and MASQUE support
+            </span>
+          </div>
+          <mat-slide-toggle
+            [checked]="settingsService.values().corePrereleases"
+            (change)="settingsService.set('corePrereleases', $event.checked)"
+          />
+        </div>
         @if (updating()) {
           <div class="progress">
             <span class="muted">{{ stageLabel() }}</span>

@@ -63,6 +63,11 @@ export const routes: Routes = [
     loadComponent: () => import('./screens/tools/tailscale/taildrop-inbox').then((m) => m.TaildropInboxScreen),
   },
   {
+    path: 'tools/netbird/:tag',
+    title: 'NetBird',
+    loadComponent: () => import('./screens/tools/netbird/netbird-endpoint').then((m) => m.NetBirdEndpoint),
+  },
+  {
     path: 'tools/network',
     title: 'Network Tests',
     loadComponent: () => import('./screens/tools/network/network-tests').then((m) => m.NetworkTests),

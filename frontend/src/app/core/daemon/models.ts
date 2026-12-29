@@ -301,3 +301,84 @@ export interface OpenVPNChallengeCancel {
   endpointTag: string;
   challengeID: string;
 }
+
+/** Generic endpoint state shared by the VPN-style endpoints (NetBirdEndpointStatus.status). */
+export interface VPNEndpointStatus {
+  endpointTag?: string;
+  endpointType?: string;
+  protocolName?: string;
+  state?: string;
+  stateText?: string;
+  error?: string;
+  lastError?: string;
+}
+
+export interface NetBirdPeer {
+  publicKey: string;
+  hostName: string;
+  fqdn: string;
+  agentVersion: string;
+  netBirdIPs: string[];
+  connection: string;
+  relayed: boolean;
+  endpoint: string;
+  relayServer: string;
+  expired: boolean;
+  exitNode: boolean;
+  exitNodeOption: boolean;
+  rxBytes: number;
+  txBytes: number;
+}
+
+/** Exit node choice: "default" | "disabled" | "network" (networkID) | "peer" (publicKey). */
+export interface NetBirdExitNodeSelection {
+  mode: string;
+  networkID?: string;
+  publicKey?: string;
+}
+
+export interface NetBirdActiveExitNode {
+  networkID?: string;
+  publicKey?: string;
+}
+
+export interface NetBirdExitNodeStatus {
+  selection?: NetBirdExitNodeSelection;
+  defaultExitNode?: string;
+  ipv4?: NetBirdActiveExitNode;
+  ipv6?: NetBirdActiveExitNode;
+  error?: string;
+}
+
+export interface NetBirdNetworkRoute {
+  prefix: string;
+  domains: string[];
+  addresses: string[];
+  peers: string[];
+  activePeer?: string;
+}
+
+export interface NetBirdNetwork {
+  id: string;
+  enabled: boolean;
+  routes: NetBirdNetworkRoute[];
+}
+
+export interface NetBirdEndpointStatus {
+  status?: VPNEndpointStatus;
+  self?: NetBirdPeer;
+  peers: NetBirdPeer[];
+  exitNode?: NetBirdExitNodeStatus;
+  /** Networks flagged as exit-node candidates by the management server. */
+  exitNodes: NetBirdNetwork[];
+  networks: NetBirdNetwork[];
+  registered: boolean;
+}
+
+export interface NetBirdPingResponse {
+  latencyMs: number;
+  isDirect: boolean;
+  endpoint?: string;
+  relayServer?: string;
+  error?: string;
+}

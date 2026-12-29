@@ -70,20 +70,4 @@
       </div>
     }
   </div>
-
-  <button
-    mat-fab
-    extended
-    class="fab"
-    [class.running]="running()"
-    [disabled]="busy()"
-    (click)="singBoxService.toggle()"
-  >
-    @if (busy()) {
-      <mat-spinner diameter="20" />
-    } @else {
-      <mat-icon>{{ running() ? 'stop' : 'play_arrow' }}</mat-icon>
-    }
-    {{ running() ? 'Stop' : singBoxService.status() === 'starting' ? 'Starting' : singBoxService.status() === 'stopping' ? 'Stopping' : 'Start' }}
-  </button>
 </div>

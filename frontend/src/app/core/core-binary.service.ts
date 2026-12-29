@@ -11,6 +11,8 @@ export interface LatestRelease {
   downloadUrl: string;
   /** SHA-256 of the asset ("sha256:..." as GitHub reports it), empty when the API omits it. */
   sha256: string;
+  /** True for beta/alpha/rc releases (the prerelease channel). */
+  prerelease: boolean;
 }
 
 /** The fields of a GitHub release (REST API) that are used here. */
@@ -19,6 +21,8 @@ interface GithubRelease {
   published_at: string;
   html_url: string;
   assets: GithubAsset[];
+  draft?: boolean;
+  prerelease?: boolean;
 }
 
 interface GithubAsset {
@@ -36,6 +40,8 @@ interface ParsedVersion {
 export type CoreUpdateStage = 'idle' | 'checking' | 'downloading' | 'extracting' | 'installing';
 
 const RELEASES_API: string = 'https://api.github.com/repos/SagerNet/sing-box/releases/latest';
+/** The release list, for the opt-in prerelease channel (/releases/latest never returns them). */
+const RELEASES_LIST_API: string = 'https://api.github.com/repos/SagerNet/sing-box/releases?per_page=15';
 /** Where the last successful release check is kept, so a rate-limited one can still answer. */
 const RELEASE_CACHE_KEY: string = 'singbox.latestRelease';
 
@@ -82,23 +88,30 @@ export class CoreBinaryService {
   }
 
   /**
-   * Latest production release; GitHub's /releases/latest never returns prereleases. The API is
-   * rate-limited (60 calls/hour per IP without a token), so concurrent checks share one request
-   * and a failed one falls back to the last successful result kept in localStorage.
+   * Latest release: the newest production one, or — with includePrereleases — the newest of
+   * every channel (betas included). GitHub's API is rate-limited (60 calls/hour per IP without
+   * a token), so concurrent checks share one request per channel and a failed one falls back to
+   * the last successful result kept in localStorage for that same channel.
    */
-  latestRelease(): Promise<LatestRelease> {
-    releaseRequest ??= this.fetchLatestRelease().finally(() => {
-      releaseRequest = null;
-    });
-    return releaseRequest;
+  latestRelease(includePrereleases: boolean = false): Promise<LatestRelease> {
+    let request: Promise<LatestRelease> | undefined = releaseRequests.get(includePrereleases);
+    if (!request) {
+      request = this.fetchLatestRelease(includePrereleases).finally(() => {
+        releaseRequests.delete(includePrereleases);
+      });
+      releaseRequests.set(includePrereleases, request);
+    }
+    return request;
   }
 
-  private async fetchLatestRelease(): Promise<LatestRelease> {
+  private async fetchLatestRelease(includePrereleases: boolean): Promise<LatestRelease> {
     this.stage.set('checking');
     try {
-      const response: Response = await fetch(RELEASES_API, { headers: { Accept: 'application/vnd.github+json' } });
+      const response: Response = await fetch(includePrereleases ? RELEASES_LIST_API : RELEASES_API, {
+        headers: { Accept: 'application/vnd.github+json' },
+      });
       if (!response.ok) {
-        const stale: LatestRelease | null = readCachedRelease();
+        const stale: LatestRelease | null = readCachedRelease(includePrereleases);
         if (stale && (response.status === 403 || response.status === 429)) {
           // Rate-limited: answer with the last successful check instead of failing the update.
           console.warn(`GitHub API returned ${response.status}, using the cached release check`);
@@ -109,7 +122,10 @@ export class CoreBinaryService {
         }
         throw new Error(`GitHub API returned ${response.status} ${response.statusText}`);
       }
-      const release: GithubRelease = await response.json();
+      const data: unknown = await response.json();
+      // The list endpoint answers newest-first; the first non-draft entry is the newest release
+      // of whichever channels it spans. /releases/latest is already a single object.
+      const release: GithubRelease = includePrereleases ? newestRelease(data) : (data as GithubRelease);
       const version: string = String(release.tag_name).replace(/^v/, '');
       const assetName: string = await CoreBinaryBackend.ReleaseAssetName(version);
       const asset: GithubAsset | undefined = release.assets.find((a) => a.name === assetName);
@@ -121,8 +137,9 @@ export class CoreBinaryService {
         assetName,
         downloadUrl: asset.browser_download_url,
         sha256: asset.digest ?? '',
+        prerelease: release.prerelease === true,
       };
-      writeCachedRelease(latest);
+      writeCachedRelease(includePrereleases, latest);
       return latest;
     } finally {
       this.stage.set('idle');
@@ -154,24 +171,41 @@ export class CoreBinaryService {
   }
 }
 
-/** One in-flight release check, shared by every caller (GitHub's API is rate-limited). */
-let releaseRequest: Promise<LatestRelease> | null = null;
+/** In-flight release checks, one per channel, shared by callers (GitHub's API is rate-limited). */
+const releaseRequests: Map<boolean, Promise<LatestRelease>> = new Map<boolean, Promise<LatestRelease>>();
 
-function readCachedRelease(): LatestRelease | null {
+/** The last successful check per channel, so a rate-limited one can still answer. */
+interface CachedRelease {
+  prerelease: boolean;
+  release: LatestRelease;
+}
+
+function readCachedRelease(channel: boolean): LatestRelease | null {
   try {
     const stored: string | null = localStorage.getItem(RELEASE_CACHE_KEY);
-    return stored ? (JSON.parse(stored) as LatestRelease) : null;
+    if (!stored) return null;
+    const cached: CachedRelease = JSON.parse(stored) as CachedRelease;
+    // Entries from before the channel field, or of the other channel, do not count.
+    return cached.prerelease === channel ? cached.release : null;
   } catch {
     return null;
   }
 }
 
-function writeCachedRelease(release: LatestRelease): void {
+function writeCachedRelease(channel: boolean, release: LatestRelease): void {
   try {
-    localStorage.setItem(RELEASE_CACHE_KEY, JSON.stringify(release));
+    localStorage.setItem(RELEASE_CACHE_KEY, JSON.stringify({ prerelease: channel, release } satisfies CachedRelease));
   } catch {
     // Storage full or unavailable; the check still worked this time.
   }
+}
+
+/** The newest non-draft entry of GitHub's release list (it arrives newest-first). */
+function newestRelease(data: unknown): GithubRelease {
+  const releases: GithubRelease[] = Array.isArray(data) ? (data as GithubRelease[]) : [];
+  const release: GithubRelease | undefined = releases.find((r) => r && r.draft !== true && r.tag_name);
+  if (!release) throw new Error('GitHub returned no releases');
+  return release;
 }
 
 /**

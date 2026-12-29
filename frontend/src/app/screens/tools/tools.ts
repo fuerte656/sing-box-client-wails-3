@@ -69,6 +69,17 @@ import { SavedTailscaleEndpoint, TailscaleStateService } from '../../core/daemon
           } @else {
             <p class="muted">This profile has no Tailscale endpoints.</p>
           }
+          @if (profileFeatures().netbird.length) {
+            <mat-nav-list class="group netbird-list">
+              @for (endpoint of profileFeatures().netbird; track endpoint.tag) {
+                <a mat-list-item [routerLink]="['/tools/netbird', endpoint.tag]">
+                  <mat-icon matListItemIcon>lan</mat-icon>
+                  <span matListItemTitle>NetBird</span>
+                  <span matListItemLine class="muted">{{ endpoint.tag }} — mesh status, exit nodes and networks</span>
+                </a>
+              }
+            </mat-nav-list>
+          }
 
           <h2 class="section-title">Utilities</h2>
           <mat-nav-list class="group">
@@ -110,6 +121,10 @@ import { SavedTailscaleEndpoint, TailscaleStateService } from '../../core/daemon
       background: var(--mat-sys-surface-container);
       padding: 4px 0;
     }
+    /* The NetBird list follows the Tailscale one; keep the gap consistent. */
+    .netbird-list {
+      margin-top: 12px;
+    }
   `,
 })
 export class Tools {
@@ -124,12 +139,12 @@ export class Tools {
   readonly saved: WritableSignal<SavedTailscaleEndpoint[]> = signal<SavedTailscaleEndpoint[]>([]);
 
   /** Which optional tool entries the selected profile's configuration calls for. */
-  private readonly featureCache = signal<{ profileId: number; vpn: boolean; usbip: boolean } | null>(null);
-  readonly profileFeatures: Signal<{ vpn: boolean; usbip: boolean }> = computed(() => {
+  private readonly featureCache = signal<{ profileId: number; vpn: boolean; usbip: boolean; netbird: { tag: string }[] } | null>(null);
+  readonly profileFeatures: Signal<{ vpn: boolean; usbip: boolean; netbird: { tag: string }[] }> = computed(() => {
     const cache = this.featureCache();
     const profile = this.profileService.selected();
-    if (cache && profile && cache.profileId === profile.id) return { vpn: cache.vpn, usbip: cache.usbip };
-    return { vpn: false, usbip: false };
+    if (cache && profile && cache.profileId === profile.id) return { vpn: cache.vpn, usbip: cache.usbip, netbird: cache.netbird };
+    return { vpn: false, usbip: false, netbird: [] };
   });
 
   constructor() {
@@ -148,6 +163,7 @@ export class Tools {
       void this.profileService.readContent(profile.id).then((text) => {
         let vpn = false;
         let usbip = false;
+        let netbird: { tag: string }[] = [];
         try {
           const config = parseConfig<ProfileConfig>(text);
           vpn = [
@@ -161,17 +177,20 @@ export class Tools {
             ...(config.outbounds ?? []),
             ...(config.services ?? []),
           ].some((item) => USBIP_TYPES.has(item.type ?? ''));
+          netbird = (config.endpoints ?? [])
+            .filter((item) => item.type === 'netbird' && item.tag)
+            .map((item) => ({ tag: item.tag as string }));
         } catch {
           // An unreadable profile simply shows no extra entries.
         }
-        this.featureCache.set({ profileId: profile.id, vpn, usbip });
+        this.featureCache.set({ profileId: profile.id, vpn, usbip, netbird });
       });
     });
   }
 }
 
 interface ProfileConfig {
-  endpoints?: { type?: string }[];
+  endpoints?: { type?: string; tag?: string }[];
   inbounds?: { type?: string }[];
   outbounds?: { type?: string }[];
   services?: { type?: string }[];
